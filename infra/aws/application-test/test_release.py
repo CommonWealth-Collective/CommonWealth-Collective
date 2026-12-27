@@ -44,8 +44,10 @@ class TemporaryDomainTests(unittest.TestCase):
         r=json.loads(Path(__file__).with_name("runtime.json").read_text())["Resources"]
         self.assertEqual(r["Listener"]["Properties"]["SslPolicy"],"ELBSecurityPolicy-TLS13-1-2-PQ-2025-09")
         self.assertEqual(r["VpcOrigin"]["Properties"]["VpcOriginEndpointConfig"]["OriginProtocolPolicy"],"https-only")
-        sample=r["Distribution"]["Properties"]["DistributionConfig"]["CacheBehaviors"][0]
-        self.assertEqual(sample["PathPattern"],"/healthz")
+        samples=[b for b in r["Distribution"]["Properties"]["DistributionConfig"]["CacheBehaviors"] if b["PathPattern"]=="/healthz"]
+        self.assertEqual(len(samples),1)
+        sample=samples[0]
+        self.assertEqual(sample["ViewerProtocolPolicy"],"redirect-to-https")
         self.assertEqual(sample["OriginRequestPolicyId"],{"Ref":"TlsSamplePolicy"})
         self.assertEqual(r["TlsSamplePolicy"]["Properties"]["OriginRequestPolicyConfig"]["HeadersConfig"]["Headers"],["CloudFront-Viewer-TLS-Details"])
 
@@ -65,7 +67,8 @@ class TemporaryDomainTests(unittest.TestCase):
         distribution=d["Resources"]["Distribution"]["Properties"]["DistributionConfig"]
         actual=distribution["ViewerCertificate"]["Fn::If"]
         self.assertEqual(actual[0],"CustomPreview")
-        self.assertEqual(actual[1]["MinimumProtocolVersion"],"TLSv1.3_2025")
+        self.assertEqual(actual[1]["MinimumProtocolVersion"],"TLSv1.2_2025")
+        self.assertEqual(actual[1]["SslSupportMethod"],"sni-only")
         self.assertEqual(actual[1]["AcmCertificateArn"],{"Ref":"PreviewCertificateArn"})
         self.assertEqual(actual[2],{"CloudFrontDefaultCertificate":True})
         ingress=d["Resources"]["LoadBalancerGroup"]["Properties"]["SecurityGroupIngress"][0]["Fn::If"]
