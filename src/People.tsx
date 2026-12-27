@@ -48,7 +48,7 @@ export function People() {
         <div className="founder-details">
           <span className="founder-kicker">FOUNDER</span>
           <h3>CK CAMERON</h3>
-          <p className="founder-role">Founder · Executive Director · Manager</p>
+          <p className="founder-role">Founder · Executive Director · Manager<br/>Owner of CK Cameron Media, LLC</p>
           <p>CK Cameron is the founder of CommonWealth Collective and currently serves as its Executive Director and manager, coordinating its formation, organizational development, and day-to-day work. These roles are interim pending the organization's formal governance and appointments.</p>
           <p>CK is an operations engineer and enterprise systems and cloud architect whose professional work spans large-scale distributed storage, cloud infrastructure, engineering leadership, and the reliability of critical systems. His career includes work at Scality, Amazon Web Services, Cloudmark, and Graymatter Robotics.</p>
           <p>He earned a Bachelor of Arts in Sociology from Portland State University. His community experience includes Free Geek in Portland, teaching and participating in the Noisebridge hackerspace in San Francisco, and court-appointed conflict mediation through Resolutions Northwest. Those experiences helped shape his commitment to learning, mutual aid, and making knowledge and practical skills accessible to everyone.</p>

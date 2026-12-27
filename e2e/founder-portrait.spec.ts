@@ -19,5 +19,16 @@ for (const width of [390, 1280]) {
     expect(await photo.evaluate(image=>image.getBoundingClientRect().width)).toBeLessThanOrEqual(width<700?260:300)
     expect(externalImages).toEqual([])
     await expect(page.locator('.founder-card')).toContainText('interim pending')
+    await expect(page.locator('.founder-role')).toContainText('Founder · Executive Director · Manager')
+    await expect(page.locator('.founder-role')).toContainText('Owner of CK Cameron Media, LLC')
   })
 }
+
+test('founding leadership overview includes the founder’s professional title', async ({page}) => {
+  await page.route('**/api/**', route=>route.fulfill({status:200,contentType:'application/json',body:'{}'}))
+  await page.goto('http://127.0.0.1:4173/about')
+  await page.locator('summary').filter({hasText:'Governance and founding leadership'}).click()
+  const bio=page.locator('.founder-about')
+  await expect(bio).toContainText('Founder, Executive Director and interim manager.')
+  await expect(bio).toContainText('Owner of CK Cameron Media, LLC')
+})
