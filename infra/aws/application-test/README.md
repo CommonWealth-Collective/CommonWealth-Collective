@@ -88,8 +88,7 @@ The optional `PreviewHostname` can only be the approved delegated
 certificate ARN and delegated hosted-zone ID along with the exact hostname
 on a reviewed update change set. Do not point the hostname at the
 distribution before the certificate is deployed. The conditional A and AAAA
-aliases track the distribution; CloudFront requires TLS 1.3 for this custom
-hostname. The default initial preview uses CloudFront's default certificate.
+aliases track the distribution; TLS 1.2 and TLS 1.3 are supported by the `TLSv1.2_2025` custom-certificate policy; TLS 1.3 offers hybrid key exchange to capable clients. The custom certificate remains SNI-only, and HTTP/2 and HTTP/3 are enabled. Public HTTP redirects to HTTPS; `/api` and `/api/*` remain HTTPS-only. HSTS includes the apex and all subdomains and advertises preload eligibility; the browser list is maintained separately. The default initial preview uses CloudFront's default certificate.
 The preview remains synthetic-data-only and no-index, including when registration is open.
 The apex and `www` presently point to the explicitly labeled test environment by design. Do not assume a particular distribution or routing remains current: confirm the actual aliases and deployed revision before making changes. A production cutover is a distinct, authorized and reviewed release.
 
