@@ -638,6 +638,14 @@
                 "Override": true
               }
             ]
+          },
+          "SecurityHeadersConfig": {
+            "StrictTransportSecurity": {
+              "AccessControlMaxAgeSec": 31536000,
+              "IncludeSubdomains": true,
+              "Preload": true,
+              "Override": true
+            }
           }
         }
       },
@@ -673,7 +681,7 @@
           ],
           "DefaultCacheBehavior": {
             "TargetOriginId": "private-origin",
-            "ViewerProtocolPolicy": "https-only",
+            "ViewerProtocolPolicy": "redirect-to-https",
             "AllowedMethods": [
               "GET",
               "HEAD",
@@ -702,7 +710,7 @@
                   "Ref": "PreviewCertificateArn"
                 },
                 "SslSupportMethod": "sni-only",
-                "MinimumProtocolVersion": "TLSv1.3_2025"
+                "MinimumProtocolVersion": "TLSv1.2_2025"
               },
               {
                 "CloudFrontDefaultCertificate": true
@@ -727,9 +735,57 @@
           "IPV6Enabled": true,
           "CacheBehaviors": [
             {
-              "PathPattern": "/healthz",
+              "PathPattern": "/api",
               "TargetOriginId": "private-origin",
               "ViewerProtocolPolicy": "https-only",
+              "AllowedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS",
+                "PUT",
+                "PATCH",
+                "POST",
+                "DELETE"
+              ],
+              "CachedMethods": [
+                "GET",
+                "HEAD"
+              ],
+              "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+              "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac",
+              "ResponseHeadersPolicyId": {
+                "Ref": "NoIndex"
+              },
+              "Compress": false
+            },
+            {
+              "PathPattern": "/api/*",
+              "TargetOriginId": "private-origin",
+              "ViewerProtocolPolicy": "https-only",
+              "AllowedMethods": [
+                "GET",
+                "HEAD",
+                "OPTIONS",
+                "PUT",
+                "PATCH",
+                "POST",
+                "DELETE"
+              ],
+              "CachedMethods": [
+                "GET",
+                "HEAD"
+              ],
+              "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
+              "OriginRequestPolicyId": "b689b0a8-53d0-40ab-baf2-68738e2966ac",
+              "ResponseHeadersPolicyId": {
+                "Ref": "NoIndex"
+              },
+              "Compress": false
+            },
+            {
+              "PathPattern": "/healthz",
+              "TargetOriginId": "private-origin",
+              "ViewerProtocolPolicy": "redirect-to-https",
               "CachePolicyId": "4135ea2d-6df8-44a3-9df3-4b5a84be39ad",
               "OriginRequestPolicyId": {
                 "Ref": "TlsSamplePolicy"

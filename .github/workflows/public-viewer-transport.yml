@@ -1,0 +1,27 @@
+name: Public viewer transport observation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "infra/aws/application-test/observe_public_transport.py"
+      - ".github/workflows/public-viewer-transport.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  public-transport:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Configure Git object format for this repository
+        run: git config --global init.defaultObjectFormat sha256
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact event commit
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Observe public HTTPS transport
+        run: python3 infra/aws/application-test/observe_public_transport.py
