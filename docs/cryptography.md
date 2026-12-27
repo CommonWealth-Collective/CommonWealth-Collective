@@ -22,6 +22,16 @@ certificates do not expose an issuance option for that extension. No
 certificate replacement is implied. CloudFront documents a 1-RTT HTTP/3
 handshake and exposes no customer configuration toggle for TLS early data;
 do not enable 0-RTT replay of authenticated or state-changing API requests.
+CloudFront explicitly does not support TLS renegotiation for viewer or origin
+connections; TLS 1.3 itself removed renegotiation. Do not request or enable
+client-initiated renegotiation. TLS 1.2 can signal RFC 5746 secure renegotiation
+without accepting a second handshake. SSL/TLS session tickets and session-ID
+caching are distinct; the observer uses a bounded no-ticket TLS 1.2 reconnect
+once to test session-ID resumption, without printing session IDs or secrets.
+Application-Layer Protocol Negotiation (ALPN) is the modern mechanism for
+HTTP/2 and HTTP/1.1; the obsolete NPN extension is merely an optional TLS 1.2
+observation if the client offers it. There is no separate CloudFront setting
+to turn on NPN or a viewer session-ID cache.
 
 Public HTTP requests redirect to the same host over HTTPS. The exact `/api`
 and `/api/*` behaviors remain HTTPS-only with the same origin, request policy
@@ -33,7 +43,10 @@ not a claim of inclusion in a browser's preload list. Confirm valid HTTPS on
 all present and planned web subdomains, including internal ones, and inspect
 [preload eligibility](https://hstspreload.org/) before any submission. List
 inclusion and removal are separately managed and propagate with browser
-releases, not DNS TTLs. The private ALB origin has its own exact-name valid
+releases, not DNS TTLs. The domain owner explicitly approved the submission;
+CommonWealth Collective was submitted to the official preload list and the
+public status was pending as of 2026-12-27 15:20 UTC. It is not yet confirmed
+in browser releases. The private ALB origin has its own exact-name valid
 certificate; it remains private. Admin uses the isolated SSM tunnel and
 localhost, not a public HTTP endpoint. Email-only MX and DKIM records are
 unaffected. SNI-only selects the custom certificate for compatible SNI clients;
@@ -44,8 +57,12 @@ enforcement remains mandatory.
 Run `python infra/aws/application-test/observe_public_transport.py` from a
 network that can reach the public names directly. Its read-only samples report
 TLS protocol, hostname validation, HSTS, HTTP redirect, HTTP/3 advertisement
-(and a real HTTP/3 handshake if the installed curl supports it), ordinary
-session resumption, TLS ticket early-data limits, and OCSP staple observations.
+(and an actual HTTP/3 request if the installed curl supports it; otherwise a
+verified QUIC/TLS handshake with h3 ALPN when OpenSSL supports QUIC), forced
+X25519MLKEM768 TLS 1.3 hybrid key exchange if the client supports it, ordinary
+session resumption, TLS ticket early-data limits, a bounded session-ID cache check, ALPN results,
+optional TLS 1.2 NPN, secure renegotiation signaling (not a second handshake),
+and OCSP staple observations.
 It does not log session secrets, send credentials, or attempt early data.
 CloudFront manages ticket keys and OCSP responses at the edge; an absent staple
 on a single edge sample is not proof that stapling is disabled. The workflow
@@ -54,6 +71,9 @@ is observational; separately verify deployed config and origin security.
 References: [CloudFront supported protocols and ciphers](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/secure-connections-supported-viewer-protocols-ciphers.html),
 [managed TLS session tickets and OCSP stapling](https://aws.amazon.com/about-aws/whats-new/2014/08/20/amazon-cloudfront-adds-support-for-advanced-ssl-features/),
 [CloudFront HTTP/3 FAQ](https://aws.amazon.com/cloudfront/faqs/),
+[CloudFront HTTPS and renegotiation limitations](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-https.html),
+[ALPN RFC 7301](https://www.rfc-editor.org/rfc/rfc7301),
+[TLS 1.3 RFC 8446](https://www.rfc-editor.org/rfc/rfc8446),
 [ACM public certificate request API](https://docs.aws.amazon.com/acm/latest/APIReference/API_RequestCertificate.html),
 [CloudFront CNAME and SNI behavior](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/CNAMEs.html).
 
