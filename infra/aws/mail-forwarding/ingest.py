@@ -4,6 +4,7 @@ import os
 import re
 
 DOMAIN = "commonwealthcollective.org"
+GROUP = "cw-org-forwarding"
 ID = re.compile(r"[A-Za-z0-9-]{1,128}\Z")
 
 def valid_message_id(value):
@@ -45,7 +46,8 @@ def compact(event):
 def enqueue(event, sqs, queue_url):
     count = 0
     for item in compact(event):
-        sqs.send_message(QueueUrl=queue_url, MessageBody=json.dumps(item, separators=(",", ":")))
+        sqs.send_message(QueueUrl=queue_url, MessageBody=json.dumps(item, separators=(",", ":")),
+                         MessageGroupId=GROUP, MessageDeduplicationId=item["id"])
         count += 1
     return {"queued": count}
 

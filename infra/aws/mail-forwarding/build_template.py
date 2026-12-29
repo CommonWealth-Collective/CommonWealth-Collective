@@ -59,12 +59,16 @@ template={"AWSTemplateFormatVersion":"2010-09-09","Description":"CommonWealth Co
         "HasAlarmTopic":{"Fn::Not":[eq(ref("AlarmTopicArn"),"")]}},
     "Resources":{},"Outputs":{}}
 R=template["Resources"]
-for name in ("IngressFailureQueue","WorkerFailureQueue"):
-    R[name]=resource("AWS::SQS::Queue",{"SqsManagedSseEnabled":True,"MessageRetentionPeriod":1209600},
-        "Retains unsuccessful queue submissions or forwarding attempts for 14 days.","Encrypted; never purge; retain on stack deletion.",DeletionPolicy="Retain",UpdateReplacePolicy="Retain")
-R["WorkQueue"]=resource("AWS::SQS::Queue",{"SqsManagedSseEnabled":True,"MessageRetentionPeriod":1209600,"VisibilityTimeout":900,
+R["IngressFailureQueue"]=resource("AWS::SQS::Queue",{"SqsManagedSseEnabled":True,"MessageRetentionPeriod":1209600},
+    "Retains failed asynchronous Lambda submissions for 14 days.","Standard queue required for Lambda async failure destination; encrypted and retained.",DeletionPolicy="Retain",UpdateReplacePolicy="Retain")
+R["WorkerFailureQueue"]=resource("AWS::SQS::Queue",{"QueueName":sub("${AWS::StackName}-worker-failure.fifo"),"FifoQueue":True,
+    "ContentBasedDeduplication":False,"SqsManagedSseEnabled":True,"MessageRetentionPeriod":1209600,
+    "RedriveAllowPolicy":{"redrivePermission":"byQueue","sourceQueueArns":[sub("arn:${AWS::Partition}:sqs:${AWS::Region}:${AWS::AccountId}:${AWS::StackName}-work.fifo")]}},
+    "Retains unsuccessful FIFO forwarding attempts for 14 days.","FIFO type matches source; only exact source queue can use as DLQ; encrypted and retained.",DeletionPolicy="Retain",UpdateReplacePolicy="Retain")
+R["WorkQueue"]=resource("AWS::SQS::Queue",{"QueueName":sub("${AWS::StackName}-work.fifo"),"FifoQueue":True,"ContentBasedDeduplication":False,
+    "SqsManagedSseEnabled":True,"MessageRetentionPeriod":1209600,"VisibilityTimeout":900,
     "RedrivePolicy":{"deadLetterTargetArn":attr("WorkerFailureQueue","Arn"),"maxReceiveCount":100}},
-    "Buffers quota throttles and retries without discarding incoming messages.","Never purge; encrypted; single worker and 15-minute visibility; retain on deletion.",DeletionPolicy="Retain",UpdateReplacePolicy="Retain")
+    "Buffers quota throttles and serializes worker calls through the sole FIFO group without reservation.","Never purge; encrypted; fixed group and stable inbound-ID dedup; 15-minute visibility; retain on deletion.",DeletionPolicy="Retain",UpdateReplacePolicy="Retain")
 R["DedupeTable"]=resource("AWS::DynamoDB::Table",{"BillingMode":"PAY_PER_REQUEST","AttributeDefinitions":[{"AttributeName":"MessageId","AttributeType":"S"}],
     "KeySchema":[{"AttributeName":"MessageId","KeyType":"HASH"}],"SSESpecification":{"SSEEnabled":True},"DeletionProtectionEnabled":True},
     "Records SES acceptance by stable inbound ID; no email bodies or addresses stored.","Post-acceptance marker only; retain for replay safety.",DeletionPolicy="Retain",UpdateReplacePolicy="Retain")
@@ -98,9 +102,9 @@ R["IngestAsyncFailure"]=resource("AWS::Lambda::EventInvokeConfig",{"FunctionName
     "MaximumRetryAttempts":2,"DestinationConfig":{"OnFailure":{"Destination":attr("IngressFailureQueue","Arn")}}},
     "Durably retain async ingest events after retry exhaustion.","Queue is private/encrypted; alarm if destination fails.")
 R["Worker"]=resource("AWS::Lambda::Function",{"FunctionName":sub("${AWS::StackName}-worker"),"Runtime":"python3.12","Handler":"index.handler","Timeout":60,"MemorySize":512,
-    "ReservedConcurrentExecutions":1,"Role":attr("WorkerRole","Arn"),"Code":{"ZipFile":Path("worker.py").read_text()},
+    "Role":attr("WorkerRole","Arn"),"Code":{"ZipFile":Path("worker.py").read_text()},
     "Environment":{"Variables":{"ARCHIVE_BUCKET":ref("ArchiveBucket"),"DEDUPE_TABLE":ref("DedupeTable"),"CONFIGURATION_SET":ref("ForwardConfiguration")}}},
-    "Single worker re-envelopes original MIME from fixed .org sender and forwards to fixed inbox.","Respect 1/s sandbox max; preserve inbound data and retry failures.",DependsOn=["WorkerLogs","ForwardDeliveryMetrics"])
+    "FIFO single-group worker re-envelopes original MIME from fixed .org sender and forwards to fixed inbox.","No reserved concurrency; fixed FIFO group serializes sends. Respect 1/s sandbox max; original data retained.",DependsOn=["WorkerLogs","ForwardDeliveryMetrics"])
 R["WorkerMapping"]=resource("AWS::Lambda::EventSourceMapping",{"EventSourceArn":attr("WorkQueue","Arn"),"FunctionName":ref("Worker"),"BatchSize":1,"Enabled":True,
     "FunctionResponseTypes":["ReportBatchItemFailures"]},
     "Only acknowledge successful or previously processed work.","Failures retry then DLQ; no silent acknowledgments.")

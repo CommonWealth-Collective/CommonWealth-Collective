@@ -13,6 +13,7 @@ DOMAIN = "commonwealthcollective.org"
 FROM = "forwarder@commonwealthcollective.org"
 TO = "chase@ckcameron.net"
 PREFIX = "org-mail/"
+GROUP = "cw-org-forwarding"
 MAX_FORWARD_BYTES = 20 * 1024 * 1024  # Conservative ceiling for forwarded MIME, below SESv2 40MB.
 MAX_HEADERS = 256 * 1024
 ID = re.compile(r"[A-Za-z0-9-]{1,128}\Z")
@@ -199,7 +200,7 @@ def process(item, s3, ses, table, bucket, region, configuration, sleeper=time.sl
         print("loop_archived")  # operational count only; never message contents
         return "loop_archived"
     payload, kind = build_message(item, raw, bucket, region)
-    # Single worker reserved concurrency and minimum spacing accommodate sandbox 1/s.
+    # Single FIFO message group serializes worker invocations; minimum spacing accommodates sandbox 1/s.
     sleeper(1.1)
     result = ses.send_email(FromEmailAddress=FROM, Destination={"ToAddresses":[TO]},
         FeedbackForwardingEmailAddress=TO, Content={"Raw":{"Data":payload}},
@@ -220,15 +221,18 @@ class BoundTable:
 
 def process_batch(event, s3, ses, table, bucket, region, configuration, sleeper=time.sleep):
     failures = []
-    for record in event["Records"]:
+    records = event["Records"]
+    for index, record in enumerate(records):
         try:
-            if record.get("eventSource") != "aws:sqs":
-                raise ValueError("unexpected event")
+            if record.get("eventSource") != "aws:sqs" or record.get("attributes",{}).get("MessageGroupId") != GROUP:
+                raise ValueError("unexpected source or FIFO group")
             process(json.loads(record["body"]), s3, ses, table, bucket, region, configuration, sleeper)
         except Exception:
+            # Preserve FIFO ordering by returning failed and unprocessed items.
             # No exception text or event body: API errors can include sensitive data.
             print("forward_failed")
-            failures.append({"itemIdentifier":record["messageId"]})
+            failures.extend({"itemIdentifier":remaining["messageId"]} for remaining in records[index:])
+            break
     return {"batchItemFailures":failures}
 
 def handler(event, context):

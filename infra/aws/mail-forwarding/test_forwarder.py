@@ -48,6 +48,8 @@ class TestIngest(unittest.TestCase):
         sqs=Mock()
         self.assertEqual(ingest.enqueue(self.event(),sqs,"queue"),{"queued":1})
         self.assertEqual(json.loads(sqs.send_message.call_args.kwargs["MessageBody"])["id"],"message1")
+        self.assertEqual(sqs.send_message.call_args.kwargs["MessageGroupId"],worker.GROUP)
+        self.assertEqual(sqs.send_message.call_args.kwargs["MessageDeduplicationId"],"message1")
     def test_bad_identifier(self):
         event=self.event()
         event["Records"][0]["ses"]["mail"]["messageId"]="../old"
@@ -138,12 +140,26 @@ class TestWorker(unittest.TestCase):
         self.assertEqual(self.process(),"mime")
     def test_batch_failure_reporting(self):
         self.ses.send_email.side_effect=RuntimeError("sensitive secret never echoed")
-        event={"Records":[{"eventSource":"aws:sqs","messageId":"q-id","body":json.dumps(ITEM)}]}
+        event={"Records":[{"eventSource":"aws:sqs","messageId":"q-id","attributes":{"MessageGroupId":worker.GROUP},"body":json.dumps(ITEM)}]}
         with patch("builtins.print") as p:
             self.assertEqual(worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper),
                 {"batchItemFailures":[{"itemIdentifier":"q-id"}]})
             p.assert_called_once_with("forward_failed")
         self.assertFalse(self.table.data)
+    def test_fifo_stops_after_failure(self):
+        self.ses.send_email.side_effect=RuntimeError("quota")
+        records=[{"eventSource":"aws:sqs","messageId":i,"attributes":{"MessageGroupId":worker.GROUP},
+                  "body":json.dumps(dict(ITEM,id=i))} for i in ("one","two","three")]
+        with patch("builtins.print"):
+            result=worker.process_batch({"Records":records},self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper)
+        self.assertEqual(result,{"batchItemFailures":[{"itemIdentifier":i} for i in ("one","two","three")]})
+        self.ses.send_email.assert_called_once()
+    def test_wrong_group_cannot_send(self):
+        event={"Records":[{"eventSource":"aws:sqs","messageId":"q-id","attributes":{"MessageGroupId":"unexpected"},"body":json.dumps(ITEM)}]}
+        with patch("builtins.print"):
+            result=worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper)
+        self.assertEqual(result,{"batchItemFailures":[{"itemIdentifier":"q-id"}]})
+        self.ses.send_email.assert_not_called()
     def test_loop_quarantined(self):
         self.table.data["prior123"]={"MessageId":{"S":"prior123"}}
         raw=b"From: forwarder@commonwealthcollective.org\r\nX-CommonWealth-Forwarded-Archive-ID: prior123\r\n\r\nloop\r\n"
@@ -185,7 +201,12 @@ class TestTemplate(unittest.TestCase):
         self.assertEqual(send["Condition"]["StringEquals"]["ses:FromAddress"],worker.FROM)
         self.assertEqual(send["Condition"]["Null"]["ses:Recipients"],"false")
         self.assertNotIn("*",send["Resource"])
-        self.assertEqual(t["Resources"]["Worker"]["Properties"]["ReservedConcurrentExecutions"],1)
+        self.assertNotIn("ReservedConcurrentExecutions",t["Resources"]["Worker"]["Properties"])
+        self.assertTrue(t["Resources"]["WorkQueue"]["Properties"]["FifoQueue"])
+        self.assertTrue(t["Resources"]["WorkerFailureQueue"]["Properties"]["FifoQueue"])
+        self.assertNotIn("FifoQueue",t["Resources"]["IngressFailureQueue"]["Properties"])
+        self.assertEqual(t["Resources"]["WorkerMapping"]["Properties"]["BatchSize"],1)
+        self.assertFalse(t["Resources"]["WorkQueue"]["Properties"]["ContentBasedDeduplication"])
         self.assertEqual(t["Resources"]["WorkQueue"]["Properties"]["RedrivePolicy"]["maxReceiveCount"],100)
 
 if __name__=="__main__": unittest.main()
