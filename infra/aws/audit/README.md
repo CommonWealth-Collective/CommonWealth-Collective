@@ -14,7 +14,7 @@ The DNS query log group is KMS encrypted and retains queries for 30 days to limi
 retention of resolver information. Its resource policy scopes delivery to the
 existing public zone. Route 53 query logging must be attached separately to that
 zone after the stack completes; **do not create or replace the hosted zone in this
-stack**. Do not enable application request/body logging indiscriminately.
+stack**. Do not enable application request/body logging indiscriminately. To add canonical .org query logs, supply its delegated zone ID in the optional `CanonicalHostedZoneId` parameter only when a separate equivalent log group and scoped resource policy do not already exist. The existing retained legacy log group, key and permissions remain intact. Attach the new zone query logging configuration separately after reviewing the change set.
 
 ```sh
 cfn-lint --regions us-east-1 --template infra/aws/audit/template.json

@@ -30,7 +30,7 @@ test('public confirmation has a bookmarkable URL and working history', async ({ 
   const errors = await isolate(page)
   await page.goto('http://127.0.0.1:4173/volunteer-confirmation')
   await expect(page.locator('.page-hero h1')).toContainText('VOLUNTEER')
-  await expect(page.locator('.legal-contact a')).toHaveAttribute('href', 'mailto:ck@commonwealthcollective.website')
+  await expect(page.locator('.legal-contact a')).toHaveAttribute('href', 'mailto:ck@commonwealthcollective.org')
   await page.getByRole('navigation').getByRole('button', {name:'ABOUT',exact:true}).click()
   await page.getByRole('navigation').getByRole('link',{name:'Organization & mission',exact:true}).click()
   await expect(page).toHaveURL('http://127.0.0.1:4173/about')
@@ -74,7 +74,7 @@ test('anonymous homepage exposes meeting and announcement sections without priva
 test('terms link to the site and certification contacts and the separate abuse mailbox', async ({ page }) => {
   const errors = await isolate(page)
   await page.goto('http://127.0.0.1:4173/terms-and-privacy')
-  for (const email of ['admin@commonwealthcollective.website', 'ck@commonwealthcollective.website', 'abuse@commonwealth.la']) {
+  for (const email of ['admin@commonwealthcollective.org', 'ck@commonwealthcollective.org', 'abuse@commonwealthcollective.org']) {
     await expect(page.locator('.legal-contact').getByRole('link', { name: email, exact: true })).toHaveAttribute('href', 'mailto:' + email)
   }
   expect(errors).toEqual([])
@@ -130,7 +130,7 @@ test('fundraising roadmap opens by link and direct URL, shows all stages and ple
   await expect(page.locator('.fundraising-summary strong')).toHaveText('$5,000')
   await expect(page.locator('.fundraising-tier')).toHaveCount(4)
   await expect(page.locator('.fundraising-tier').last()).toContainText('$5,000')
-  await expect(page.getByRole('link',{name:'PLEDGE / ASK HOW TO DONATE'})).toHaveAttribute('href','mailto:admin@commonwealthcollective.website?subject=CommonWealth%20Collective%20-%20fundraising%20pledge')
+  await expect(page.getByRole('link',{name:'PLEDGE / ASK HOW TO DONATE'})).toHaveAttribute('href','mailto:admin@commonwealthcollective.org?subject=CommonWealth%20Collective%20-%20fundraising%20pledge')
   await expect(page.getByText(/No payment is collected on this site/)).toBeVisible()
   await page.goto('http://127.0.0.1:4173/donate')
   await expect(page.locator('.fundraising-summary strong')).toHaveText('$5,000')

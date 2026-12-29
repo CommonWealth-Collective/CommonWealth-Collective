@@ -69,4 +69,4 @@ Host party representative (name/title): ______________________________________
 
 Signature: __________________________________ Date: __________
 
-**Privacy:** Do not publish executed agreements, contact details or insurance documents to GitHub or the public test site. Obtain authorized private submission instructions from admin@commonwealthcollective.website.
+**Privacy:** Do not publish executed agreements, contact details or insurance documents to GitHub or the public test site. Obtain authorized private submission instructions from admin@commonwealthcollective.org.

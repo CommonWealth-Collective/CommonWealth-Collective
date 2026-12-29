@@ -1,7 +1,7 @@
 // Startup planning allowances, USD; not actual expenses or vendor quotes.
 // Statutory fees are published amounts checked December 2026.
 export const fundraisingGoal = 5000
-export const pledgeLink = 'mailto:admin@commonwealthcollective.website?subject=CommonWealth%20Collective%20-%20fundraising%20pledge'
+export const pledgeLink = 'mailto:admin@commonwealthcollective.org?subject=CommonWealth%20Collective%20-%20fundraising%20pledge'
 export const tiers = [
   { title: 'FORM THE COLLECTIVE', description: 'Create the legal and administrative foundation first.', items: [
     { label: 'California nonprofit public benefit articles', amount: 30, fee: true },

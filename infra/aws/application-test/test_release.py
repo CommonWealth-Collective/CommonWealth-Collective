@@ -55,9 +55,9 @@ class TemporaryDomainTests(unittest.TestCase):
         d=json.loads(Path(__file__).with_name("runtime.json").read_text())
         params=d["Parameters"]
         self.assertEqual(params["PreviewHostname"]["AllowedValues"],
-                         ["","preview.commonwealthcollective.website"])
+                         ["","preview.commonwealthcollective.org","preview.commonwealthcollective.website"])
         self.assertEqual(params["OriginHostname"]["AllowedValues"],
-                         ["origin.commonwealthcollective.website"])
+                         ["origin.commonwealthcollective.org","origin.commonwealthcollective.website"])
         self.assertEqual(params["PreviewHostedZoneId"]["Default"],"")
         sentinel = params["PreviewCertificateArn"]["Default"]
         self.assertTrue(sentinel.startswith("arn:aws:acm:us-east-1:000000000000:"))
@@ -82,6 +82,34 @@ class TemporaryDomainTests(unittest.TestCase):
             self.assertEqual(record["Properties"]["Name"],{"Ref":"PreviewHostname"})
             self.assertEqual(record["Properties"]["HostedZoneId"],{"Ref":"PreviewHostedZoneId"})
             self.assertEqual(record["Properties"]["AliasTarget"]["DNSName"],{"Fn::GetAtt":["Distribution","DomainName"]})
+
+    def test_dual_domain_preserves_legacy_and_adds_canonical_aliases(self):
+        d=json.loads(Path(__file__).with_name("runtime.json").read_text())
+        p=d["Parameters"]
+        r=d["Resources"]
+        self.assertEqual(p["DualViewerDomains"]["Default"],"false")
+        dist=r["Distribution"]["Properties"]["DistributionConfig"]
+        conditional=dist["Aliases"]["Fn::If"]
+        self.assertEqual(conditional[0],"CustomPreview")
+        flag,names,old=conditional[1]["Fn::If"]
+        self.assertEqual(flag,"DualViewerDomainsEnabled")
+        self.assertEqual(old,[{"Ref":"PreviewHostname"}])
+        self.assertEqual(set(names),{
+            suffix + domain
+            for domain in ("commonwealthcollective.org","commonwealthcollective.website")
+            for suffix in ("","www.","preview.")
+        })
+        task=next(v for v in r.values() if v["Type"]=="AWS::ECS::TaskDefinition")
+        env={e["Name"]:e["Value"] for c in task["Properties"]["ContainerDefinitions"] for e in c.get("Environment",[])}
+        dual,origins,_=env["APP_ORIGINS"]["Fn::If"][1]["Fn::If"]
+        self.assertEqual(dual,flag)
+        self.assertEqual(set(origins["Fn::Sub"].split(",")),
+                         {"https://"+host for host in names}|{"https://${Distribution.DomainName}"})
+        self.assertEqual(env["SITE_ADMIN_EMAIL"],"admin@commonwealthcollective.org")
+        self.assertEqual(d["Rules"]["DualViewerDomainsRequirements"]["Assertions"][0]["Assert"],
+                         {"Fn::Equals":[{"Ref":"PreviewHostname"},"preview.commonwealthcollective.website"]})
+        self.assertEqual(r["OriginCertificate"]["Properties"]["DomainName"],{"Ref":"OriginHostname"})
+        self.assertEqual(r["OriginRecord"]["Properties"]["HostedZoneId"],{"Ref":"OriginZoneId"})
 
 if __name__ == "__main__":
     unittest.main()

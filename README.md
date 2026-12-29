@@ -6,11 +6,13 @@
 
 Responsive public-facing community site and volunteer/community data foundation. The canonical source repository is [CommonWealth-Collective/CommonWealth-Collective](https://github.com/CommonWealth-Collective/CommonWealth-Collective). The project is in a pre-launch, synthetic-data-only phase; source implementation, a built artifact, deployment and formal organizational adoption are distinct milestones.
 
-**Synthetic data only.** [Open the preview](https://preview.commonwealthcollective.website/). The apex and www serve the same test environment. Do not submit real personal information or issue genuine certificates.
+**Synthetic data only.** [Open the preview](https://preview.commonwealthcollective.org/). The apex and www serve the same test environment. Do not submit real personal information or issue genuine certificates.
+
+The [canonical domain migration runbook](docs/domain-migration.md) covers dual-domain compatibility and cutover gates.
 
 ## Fundraising | first-year launch target: $5,000
 
-Help the Collective establish its legal foundation, sustain a lean first-year website, and build accountable community operations. [See the startup fundraising roadmap](https://commonwealthcollective.website/fundraising) or **[pledge / ask how to donate](mailto:admin@commonwealthcollective.website?subject=CommonWealth%20Collective%20-%20fundraising%20pledge)**.
+Help the Collective establish its legal foundation, sustain a lean first-year website, and build accountable community operations. [See the startup fundraising roadmap](https://commonwealthcollective.org/fundraising) or **[pledge / ask how to donate](mailto:admin@commonwealthcollective.org?subject=CommonWealth%20Collective%20-%20fundraising%20pledge)**.
 
 | Stage | Additional target | Cumulative target | Planned allocations |
 |---|---:|---:|---|
@@ -35,7 +37,7 @@ Published filing-fee references checked December 2026: [California nonprofit art
 ## Front end
 - React 19, TypeScript, Vite, Lucide icons.
 - Public Home, About, People, Get Involved, Membership, Calendar, Fundraising, Financial Accountability, Meeting Archive, Account, Terms & Privacy, Volunteer Confirmation, Proposed Bylaws, and Safety Policies and Forms views; authenticated volunteer workspace and discussion forum.
-- The Volunteer Confirmation page explains participant time attestations, organizational verification, certificate issuance, and verification contacts. General site contact: +1 (213) 875-1186, admin@commonwealthcollective.website; abuse reports: abuse@commonwealth.la; certification verification: CK Cameron, Founder and Executive Director, ck@commonwealthcollective.website.
+- The Volunteer Confirmation page explains participant time attestations, organizational verification, certificate issuance, and verification contacts. General site contact: +1 (213) 875-1186, admin@commonwealthcollective.org; abuse reports: abuse@commonwealthcollective.org; certification verification: CK Cameron, Founder and Executive Director, ck@commonwealthcollective.org.
 - Four accessible navigation groups: About, Get Involved, Events, and Account. The organization directory, forms, archives, financial records and fundraising roadmap remain directly bookmarkable; see the [site navigation guide](docs/site-navigation.md).
 - Punk/zine-inspired visual system with locally served fonts, photos and the approved founder portrait. The [privacy implementation review](docs/privacy-implementation-review.md) describes no-tracking safeguards, necessary operational processing, and outstanding production verification.
 - Node 24 is the tested CI and release baseline. See [local development and release verification](docs/development-and-release.md) for the public UI, API and private admin workflows.
@@ -50,11 +52,11 @@ The [community exchange](docs/skill-exchange.md) supports authenticated skill of
 
 ## Public meeting archive
 
-The [meeting archive](https://commonwealthcollective.website/meeting-archive) supports public agendas, reviewed transcripts and minutes, and checked recording links from separately prepared, consent-cleared manager-published records. The existing private meeting notes remain private. Local recording uploads to private versioned S3 storage and short-lived download links are implemented and require the dedicated recording bucket and scoped IAM configuration; pre-uploaded links are an optional alternative. See [meeting archive workflow and deployment requirements](docs/public-meeting-archive.md).
+The [meeting archive](https://commonwealthcollective.org/meeting-archive) supports public agendas, reviewed transcripts and minutes, and checked recording links from separately prepared, consent-cleared manager-published records. The existing private meeting notes remain private. Local recording uploads to private versioned S3 storage and short-lived download links are implemented and require the dedicated recording bucket and scoped IAM configuration; pre-uploaded links are an optional alternative. See [meeting archive workflow and deployment requirements](docs/public-meeting-archive.md).
 
 ## Public financial accountability
 
-Our [financial accountability page](https://commonwealthcollective.website/financial-accountability) provides monthly funding and expense totals, source/category descriptions, and itemized settled USD amounts. Only reviewed and expressly published entries appear; fictional preview entries are visibly labeled. No published records is not a claim that no funds or expenses exist. See [financial reporting workflow](docs/financial-accountability.md) for privacy, review and reconciliation requirements.
+Our [financial accountability page](https://commonwealthcollective.org/financial-accountability) provides monthly funding and expense totals, source/category descriptions, and itemized settled USD amounts. Only reviewed and expressly published entries appear; fictional preview entries are visibly labeled. No published records is not a claim that no funds or expenses exist. See [financial reporting workflow](docs/financial-accountability.md) for privacy, review and reconciliation requirements.
 
 ## Backend direction
 **Amazon Aurora PostgreSQL Global Database is the approved system of record.** Terraform under infra/aws/aurora-global provisions a proposed primary in us-west-2, regional secondaries in us-east-1 and us-east-2, cross-AZ Aurora instances, encryption, and Cognito authenticator MFA. The database-native schema and initial authorization policies are under database/aurora/.
@@ -84,7 +86,7 @@ Amazon Cognito handles account login. See [authentication setup and self-reporte
 
 A prior regional preview passed HTTPS smoke checks on December 24, 2026; that does not attest this checkout or a future release. The source is the release candidate, not a declaration that every feature below is live. CloudFront connects over HTTPS to a private load balancer. ECS scales from two to six Fargate tasks in Oregon. The isolated administration host serves HTTPS on loopback over an SSM tunnel. The API connects to Aurora using IAM and certificate-validated TLS.
 
-The [cryptography guide](docs/cryptography.md) explains how to verify the negotiated groups. We observed X25519MLKEM768 on sampled viewer and load-balancer-to-task connections. Aurora negotiated P-256. The preview publishes an ML-DSA-87 [test verification key](https://commonwealthcollective.website/api/public/certificate-keys). Genuine issuance is disabled.
+The [cryptography guide](docs/cryptography.md) explains how to verify the negotiated groups. We observed X25519MLKEM768 on sampled viewer and load-balancer-to-task connections. Aurora negotiated P-256. The preview publishes an ML-DSA-87 [test verification key](https://commonwealthcollective.org/api/public/certificate-keys). Genuine issuance is disabled.
 
 ## Launch gates
 Before public launch: verify the precise source commit and deployed artifacts; repeat authenticated flows on isolated Aurora and Cognito; validate RLS for every role and ownership boundary; review media authorization, consent, object lifecycle and retention; complete scoped private administration, monitoring, WAF, VPN and backups; exercise failover and restores; and complete legal, privacy and security reviews. Track open issues in the [canonical repository](https://github.com/CommonWealth-Collective/CommonWealth-Collective/issues).
@@ -98,4 +100,4 @@ The [volunteer user agreement](docs/website-terms-and-privacy.md) requires volun
 
 ## Operational safety, insurance and forms
 
-The [proposed insurance and risk-management policy](docs/insurance-risk-management-policy.md) and [blank form library](docs/risk-forms/README.md) cover volunteer risk and optional media consent, task boundaries, driver authorization, partner placements, event participants, incident reporting and equipment inventory. The public [Safety Policies and Forms page](https://commonwealthcollective.website/policies-and-forms) presents printable and downloadable drafts. Every form is directly linked from the public About page and footer. The authenticated private admin dashboard includes the same canonical policy and all blank forms for managers and read-only directors, with printable and editable downloads; no sensitive completed forms are collected by these libraries. Board adoption, legal and broker review, and written insurance confirmation are required before official use; completed forms and any sensitive records must remain private. No actual insurance coverage, tax-exempt status or premium quote is represented.
+The [proposed insurance and risk-management policy](docs/insurance-risk-management-policy.md) and [blank form library](docs/risk-forms/README.md) cover volunteer risk and optional media consent, task boundaries, driver authorization, partner placements, event participants, incident reporting and equipment inventory. The public [Safety Policies and Forms page](https://commonwealthcollective.org/policies-and-forms) presents printable and downloadable drafts. Every form is directly linked from the public About page and footer. The authenticated private admin dashboard includes the same canonical policy and all blank forms for managers and read-only directors, with printable and editable downloads; no sensitive completed forms are collected by these libraries. Board adoption, legal and broker review, and written insurance confirmation are required before official use; completed forms and any sensitive records must remain private. No actual insurance coverage, tax-exempt status or premium quote is represented.

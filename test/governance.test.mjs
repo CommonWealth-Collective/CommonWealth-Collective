@@ -33,7 +33,7 @@ test('material safety terms have matching display, agreement record version and 
     assert.match(read(path),/2026-12-26-v5/,path)
   }
   const terms=read('src/TermsPrivacy.tsx')
-  for(const word of ['Patriarchy','racism','sexism','ableism','homophobia','transphobia','admin@commonwealthcollective.website','negligence','non-waivable duties']) assert.ok(terms.includes(word),word)
+  for(const word of ['Patriarchy','racism','sexism','ableism','homophobia','transphobia','admin@commonwealthcollective.org','negligence','non-waivable duties']) assert.ok(terms.includes(word),word)
 })
 
 test('age and residency requirements align across the user agreement, draft bylaws and signup',()=>{

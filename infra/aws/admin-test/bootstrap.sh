@@ -64,7 +64,7 @@ DATABASE_SSL_CA=/etc/commonwealth/rds-global-bundle.pem
 CERTIFICATION_ISSUANCE_ENABLED=false
 CONTACT_KEY_ARN=${ContactKeyArn}
 AWS_ENDPOINT_URL_KMS=https://${KmsDns}
-SITE_ADMIN_EMAIL=admin@commonwealthcollective.website
+SITE_ADMIN_EMAIL=admin@commonwealthcollective.org
 ENV
 chown root:commonwealth /etc/commonwealth/api.env
 chmod 0640 /etc/commonwealth/api.env

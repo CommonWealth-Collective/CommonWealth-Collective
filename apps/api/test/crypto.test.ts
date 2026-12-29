@@ -29,6 +29,8 @@ test('real ML-DSA-87 and SLH-DSA signatures reject altered certificates',{skip:N
     SignatureValid:i.Signature?verify(null,i.Message,pair.publicKey,i.Signature):false})} as any
   const proof=await signProof({id:'fixture',issued_at:new Date(),total_minutes:90,activity_count:1,
     certification_statement:'90 minutes',signer_name:'Fixture',signer_title:'Test'},'2026-01','',key,fake)
+  assert.ok(proof.document.includes('https://commonwealthcollective.org/api/public/certificates/fixture'))
+  assert.ok(proof.document.includes('ck@commonwealthcollective.org'))
   const bytes=Buffer.from(proof.document)
   assert.equal(verifyDocument(bytes,pair.publicKey).digest,proof.digest)
   const changed=Buffer.from(proof.document.replace('90 minutes','99 minutes'))
