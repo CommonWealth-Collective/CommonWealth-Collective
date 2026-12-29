@@ -29,7 +29,9 @@ test('real ML-DSA-87 and SLH-DSA signatures reject altered certificates',{skip:N
     SignatureValid:i.Signature?verify(null,i.Message,pair.publicKey,i.Signature):false})} as any
   const proof=await signProof({id:'fixture',issued_at:new Date(),total_minutes:90,activity_count:1,
     certification_statement:'90 minutes',signer_name:'Fixture',signer_title:'Test'},'2026-01','',key,fake)
-  assert.ok(proof.document.includes('https://commonwealthcollective.org/api/public/certificates/fixture'))
+  // Assert the complete anchor attribute (not a substring that could occur in another host or field).
+  const statusHrefs=[...proof.document.matchAll(/<a href="([^"]+)"><img alt="Check certificate status"/g)].map(match=>match[1])
+  assert.deepEqual(statusHrefs,['https://commonwealthcollective.org/api/public/certificates/fixture'])
   assert.ok(proof.document.includes('ck@commonwealthcollective.org'))
   const bytes=Buffer.from(proof.document)
   assert.equal(verifyDocument(bytes,pair.publicKey).digest,proof.digest)
