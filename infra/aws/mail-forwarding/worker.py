@@ -1,0 +1,245 @@
+"""Forward archived SES mail. No untrusted recipient, header or key controls sending."""
+import datetime as dt
+import email.policy
+from email.message import EmailMessage
+from email.parser import BytesHeaderParser
+import json
+import os
+import re
+import time
+from urllib.parse import quote
+
+DOMAIN = "commonwealthcollective.org"
+FROM = "forwarder@commonwealthcollective.org"
+TO = "chase@ckcameron.net"
+PREFIX = "org-mail/"
+GROUP = "cw-org-forwarding"
+MAX_FORWARD_BYTES = 20 * 1024 * 1024  # Conservative ceiling for forwarded MIME, below SESv2 40MB.
+MAX_HEADERS = 256 * 1024
+ID = re.compile(r"[A-Za-z0-9-]{1,128}\Z")
+# These MIME headers describe the unchanged body. Never copy routing, ARC/DKIM, or X-SES control headers.
+MIME_HEADERS = ("MIME-Version", "Content-Type", "Content-Transfer-Encoding",
+                "Content-Disposition", "Content-ID", "Content-Language", "Content-Description")
+SMTP = email.policy.SMTP
+
+def safe_id(value):
+    if not isinstance(value, str) or not ID.fullmatch(value):
+        raise ValueError("invalid archive identifier")
+    return value
+
+def aliases_for(item):
+    aliases = item.get("aliases")
+    if not isinstance(aliases, list) or not aliases:
+        raise ValueError("missing alias")
+    for alias in aliases:
+        if not isinstance(alias, str) or len(alias) > 320 or any(ord(c) < 32 or ord(c) == 127 for c in alias):
+            raise ValueError("invalid alias")
+        local, sep, host = alias.rpartition("@")
+        if not sep or not local or host.lower() != DOMAIN:
+            raise ValueError("wrong alias domain")
+    return sorted(set(aliases))
+
+def clean_text(value, maximum=240):
+    return " ".join(str(value or "").split())[:maximum]
+
+def parse_headers(raw):
+    # Only parse header bytes; all body/attachment bytes stay unchanged on the normal path.
+    pos = raw.find(b"\r\n\r\n", 0, MAX_HEADERS)
+    if pos >= 0:
+        header, body = raw[:pos], raw[pos+4:]
+    else:
+        pos = raw.find(b"\n\n", 0, MAX_HEADERS)
+        if pos < 0:
+            return None, None
+        header, body = raw[:pos], raw[pos+2:]
+    try:
+        parsed = BytesHeaderParser(policy=email.policy.default).parsebytes(header+b"\r\n\r\n")
+        return parsed, body
+    except Exception:
+        return None, None
+
+def single_address(headers, field):
+    if headers is None:
+        return None
+    try:
+        values = headers.get_all(field, [])
+        if len(values) != 1 or values[0].defects:
+            return None
+        addresses = values[0].addresses
+        if len(addresses) != 1:
+            return None
+        address = addresses[0].addr_spec
+        if not address or len(address) > 320 or not address.isascii() or any(ord(c)<32 or ord(c)==127 for c in address):
+            return None
+        if not addresses[0].username or not addresses[0].domain:
+            return None
+        return address
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+def archive_url(bucket, key, region):
+    # AWS console requires normal authentication/authorization. Never create a bearer URL.
+    return "https://s3.console.aws.amazon.com/s3/object/" + quote(bucket, safe="") + "?region=" + quote(region, safe="") + "&prefix=" + quote(key, safe="")
+
+def envelope(item, parsed=None):
+    mid = safe_id(item["id"])
+    aliases = aliases_for(item)
+    msg = EmailMessage(policy=SMTP)
+    msg["From"] = FROM
+    msg["To"] = TO
+    msg["Date"] = dt.datetime.now(dt.timezone.utc)
+    msg["Auto-Submitted"] = "auto-generated"
+    msg["X-CommonWealth-Forwarded-Archive-ID"] = mid
+    # No original sender/recipient fields are copied into actual delivery addresses.
+    msg["X-CommonWealth-Envelope-Recipients"] = ", ".join(aliases)
+    reply_to = single_address(parsed, "Reply-To") or single_address(parsed, "From")
+    if reply_to and reply_to.lower() != FROM.lower():
+        msg["Reply-To"] = reply_to
+    subj = clean_text(parsed.get("Subject") if parsed else "")
+    alias = clean_text(aliases[0], 100)
+    if len(aliases) > 1:
+        alias += " +" + str(len(aliases)-1)
+    spam = " [spam flagged]" if item.get("spam") == "FAIL" else ""
+    msg["Subject"] = f"[CW {alias}]{spam} {subj or '(no subject)'}"
+    return msg
+
+def notice(item, bucket, region, reason, parsed=None):
+    msg = envelope(item, parsed)
+    msg.set_content(
+        "A message addressed to CommonWealth Collective was archived in full but "
+        "is not attached to this notification.\n\n"
+        f"Reason: {reason}\n"
+        "Envelope recipients: " + ", ".join(aliases_for(item)) + "\n"
+        f"Archive reference: {PREFIX}{safe_id(item['id'])}\n"
+        "Open this object using your authorized AWS account (not a public download):\n"
+        + archive_url(bucket, PREFIX+safe_id(item["id"]), region) + "\n"
+    )
+    return msg.as_bytes(policy=SMTP)
+
+def body_is_transport_safe(body):
+    # SES SMTP transport requires <=1000 octets including CRLF.
+    # Avoid rewriting invalid or 8-bit MIME; byte-exact .eml fallback handles it.
+    return (body.isascii() and b"\x00" not in body
+            and b"\n" not in body.replace(b"\r\n", b"")
+            and b"\r" not in body.replace(b"\r\n", b"")
+            and all(len(line) <= 998 for line in body.split(b"\r\n")))
+
+def build_message(item, raw, bucket, region):
+    aliases_for(item)
+    safe_id(item["id"])
+    parsed, body = parse_headers(raw)
+    if item.get("virus") != "PASS":
+        return notice(item, bucket, region, "malware scan did not pass; inspect the private archive cautiously.", parsed), "scan_notice"
+    if len(raw) > MAX_FORWARD_BYTES:
+        return notice(item, bucket, region, "message exceeds safe forwarding size.", parsed), "size_notice"
+    if parsed is not None and not parsed.defects and body_is_transport_safe(body):
+        try:
+            msg = envelope(item, parsed)
+            for field in MIME_HEADERS:
+                values = parsed.get_all(field, [])
+                if len(values)>1 or any(getattr(value, "defects", ()) for value in values):
+                    raise ValueError("ambiguous MIME header")
+                if values:
+                    msg[field] = str(values[0])
+            # Preserve exact body bytes: no MIME reserialization, no attachment decoding.
+            payload = msg.as_bytes(policy=SMTP).split(b"\r\n\r\n", 1)[0]+b"\r\n\r\n"+body
+            if len(payload)<=MAX_FORWARD_BYTES and body_is_transport_safe(payload):
+                return payload, "mime"
+        except (TypeError, ValueError, UnicodeError):
+            pass
+    # If malformed/8bit, attach byte-for-byte RFC822 as base64 rather than modify it.
+    msg = envelope(item, parsed)
+    msg.set_content("The original message is attached as an intact .eml file.\n"
+                    "Envelope recipients: " + ", ".join(aliases_for(item)) + "\n")
+    msg.add_attachment(raw, maintype="application", subtype="octet-stream", filename="original.eml")
+    payload = msg.as_bytes(policy=SMTP)
+    if len(payload)>MAX_FORWARD_BYTES:
+        return notice(item, bucket, region, "encoded original attachment exceeds safe forwarding size.", parsed), "size_notice"
+    return payload, "eml"
+
+def recorded(table, message_id):
+    return bool(table.get_item(Key={"MessageId":{"S":message_id}}, ConsistentRead=True).get("Item"))
+
+def save_record(table, message_id, kind, sent_id=None):
+    item = {"MessageId":{"S":message_id}, "Kind":{"S":kind},
+            "RecordedAt":{"S":dt.datetime.now(dt.timezone.utc).isoformat()}}
+    if sent_id:
+        item["SesMessageId"] = {"S":sent_id}
+    table.put_item(Item=item, ConditionExpression="attribute_not_exists(MessageId)")
+
+def from_our_forwarder(item, parsed, table):
+    # A re-entering, authenticated message signed by our forwarder and referring to
+    # a previously processed archive ID is a loop, not another delivery.
+    if not parsed or item.get("dkim") != "PASS" or item.get("dmarc") != "PASS":
+        return False
+    if (single_address(parsed,"From") or "").lower() != FROM.lower():
+        return False
+    marker = str(parsed.get("X-CommonWealth-Forwarded-Archive-ID",""))
+    return bool(marker and ID.fullmatch(marker) and recorded(table, marker))
+
+def process(item, s3, ses, table, bucket, region, configuration, sleeper=time.sleep):
+    if item.get("v") != 1:
+        raise ValueError("unsupported message metadata")
+    mid = safe_id(item["id"])
+    aliases_for(item)
+    if recorded(table, mid):
+        return "duplicate"
+    key = PREFIX+mid
+    # Read at most the conservative MIME cap + 1; for large objects use just headers.
+    response = s3.get_object(Bucket=bucket, Key=key)
+    reader = response["Body"]
+    try:
+        raw = reader.read(min(int(response["ContentLength"]), MAX_FORWARD_BYTES+1))
+        if not raw or len(raw) != min(int(response["ContentLength"]), MAX_FORWARD_BYTES+1):
+            raise RuntimeError("short archive read")
+    finally:
+        reader.close()
+    parsed, _ = parse_headers(raw)
+    if from_our_forwarder(item, parsed, table):
+        save_record(table, mid, "loop_archived")
+        print("loop_archived")  # operational count only; never message contents
+        return "loop_archived"
+    payload, kind = build_message(item, raw, bucket, region)
+    # Single FIFO message group serializes worker invocations; minimum spacing accommodates sandbox 1/s.
+    sleeper(1.1)
+    result = ses.send_email(FromEmailAddress=FROM, Destination={"ToAddresses":[TO]},
+        FeedbackForwardingEmailAddress=TO, Content={"Raw":{"Data":payload}},
+        ConfigurationSetName=configuration,
+        EmailTags=[{"Name":"ForwardingRule","Value":"cw-org"},{"Name":"ArchiveId","Value":mid}])
+    # Record only after acceptance. If SES accepts but this write fails, a later retry
+    # may duplicate (no SES idempotency token), preferred to silent missing email.
+    save_record(table, mid, kind, result["MessageId"])
+    return kind
+
+class BoundTable:
+    def __init__(self, client, table_name):
+        self.client, self.table_name = client, table_name
+    def get_item(self, **kw):
+        return self.client.get_item(TableName=self.table_name, **kw)
+    def put_item(self, **kw):
+        return self.client.put_item(TableName=self.table_name, **kw)
+
+def process_batch(event, s3, ses, table, bucket, region, configuration, sleeper=time.sleep):
+    failures = []
+    records = event["Records"]
+    for index, record in enumerate(records):
+        try:
+            if record.get("eventSource") != "aws:sqs" or record.get("attributes",{}).get("MessageGroupId") != GROUP:
+                raise ValueError("unexpected source or FIFO group")
+            process(json.loads(record["body"]), s3, ses, table, bucket, region, configuration, sleeper)
+        except Exception:
+            # Preserve FIFO ordering by returning failed and unprocessed items.
+            # No exception text or event body: API errors can include sensitive data.
+            print("forward_failed")
+            failures.extend({"itemIdentifier":remaining["messageId"]} for remaining in records[index:])
+            break
+    return {"batchItemFailures":failures}
+
+def handler(event, context):
+    import boto3
+    from botocore.config import Config
+    # Avoid hidden retries around non-idempotent SES SendEmail; SQS owns retries.
+    config = Config(retries={"mode":"standard","total_max_attempts":1}, connect_timeout=5, read_timeout=15)
+    return process_batch(event, boto3.client("s3"), boto3.client("sesv2", config=config),
+        BoundTable(boto3.client("dynamodb"), os.environ["DEDUPE_TABLE"]),
+        os.environ["ARCHIVE_BUCKET"], os.environ["AWS_REGION"], os.environ["CONFIGURATION_SET"])
