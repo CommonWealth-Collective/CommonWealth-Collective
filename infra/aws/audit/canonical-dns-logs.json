@@ -1,0 +1,145 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Description": "Standalone canonical CommonWealth .org encrypted Route 53 query-log destination. Never changes existing CloudTrail, Control Tower, KMS key, hosted zones, records or query-logging configuration. Deploy us-east-1 only.",
+  "Metadata": {
+    "AWSToolsMetrics": {
+      "AWSAgentToolkit": "aws-cloudformation@3"
+    }
+  },
+  "Parameters": {
+    "CanonicalHostedZoneId": {
+      "Type": "String",
+      "AllowedPattern": "^Z[A-Z0-9]+$",
+      "Description": "Existing delegated commonwealthcollective.org zone ID without /hostedzone/ prefix"
+    }
+  },
+  "Rules": {
+    "DeployInUSEast1": {
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Equals": [
+              {
+                "Ref": "AWS::Region"
+              },
+              "us-east-1"
+            ]
+          },
+          "AssertDescription": "Route 53 query log group must live in us-east-1."
+        }
+      ]
+    }
+  },
+  "Resources": {
+    "CanonicalDnsKey": {
+      "Type": "AWS::KMS::Key",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "Description": "CommonWealth canonical .org Route 53 query logs only",
+        "EnableKeyRotation": true,
+        "PendingWindowInDays": 30,
+        "KeyPolicy": {
+          "Version": "2012-10-17",
+          "Statement": [
+            {
+              "Sid": "EnableAccountIAM",
+              "Effect": "Allow",
+              "Principal": {
+                "AWS": {
+                  "Fn::Sub": "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"
+                }
+              },
+              "Action": "kms:*",
+              "Resource": "*"
+            },
+            {
+              "Sid": "AllowDNSLogEncryption",
+              "Effect": "Allow",
+              "Principal": {
+                "Service": {
+                  "Fn::Sub": "logs.${AWS::Region}.amazonaws.com"
+                }
+              },
+              "Action": [
+                "kms:Encrypt",
+                "kms:Decrypt",
+                "kms:ReEncrypt*",
+                "kms:GenerateDataKey*",
+                "kms:DescribeKey"
+              ],
+              "Resource": "*",
+              "Condition": {
+                "ArnEquals": {
+                  "kms:EncryptionContext:aws:logs:arn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.org"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Isolated rotating key for canonical-domain DNS query logs.",
+          "must": "Never replace or modify the existing audit/Control Tower KMS key or policies; retain this key."
+        }
+      }
+    },
+    "CanonicalDNSLogGroup": {
+      "Type": "AWS::Logs::LogGroup",
+      "DeletionPolicy": "Retain",
+      "UpdateReplacePolicy": "Retain",
+      "Properties": {
+        "LogGroupName": "/aws/route53/commonwealthcollective.org",
+        "KmsKeyId": {
+          "Fn::GetAtt": [
+            "CanonicalDnsKey",
+            "Arn"
+          ]
+        },
+        "RetentionInDays": 30
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Separate encrypted canonical public-zone query records.",
+          "must": "Retain group; 30 days retention; no duplicate CloudTrail."
+        }
+      }
+    },
+    "CanonicalDNSLogDeliveryPolicy": {
+      "Type": "AWS::Logs::ResourcePolicy",
+      "DependsOn": [
+        "CanonicalDNSLogGroup"
+      ],
+      "Properties": {
+        "PolicyName": "commonwealth-org-route53-query-delivery",
+        "PolicyDocument": {
+          "Fn::Sub": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"Service\": \"route53.amazonaws.com\"}, \"Action\": [\"logs:CreateLogStream\", \"logs:PutLogEvents\"], \"Resource\": \"arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.org:*\", \"Condition\": {\"StringEquals\": {\"aws:SourceAccount\": \"${AWS::AccountId}\"}, \"ArnLike\": {\"aws:SourceArn\": \"arn:${AWS::Partition}:route53:::hostedzone/${CanonicalHostedZoneId}\"}}}]}"
+        }
+      },
+      "Metadata": {
+        "com.aws.cloudformation.Context": {
+          "why": "Scope delivery to exactly the canonical hosted-zone ARN and log-group path.",
+          "must": "Retain old DNS logging and its IAM/resource policies unchanged; do not broaden SourceArn or SourceAccount."
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "CanonicalDNSLogGroupArn": {
+      "Value": {
+        "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.org"
+      }
+    },
+    "CanonicalDnsKeyArn": {
+      "Value": {
+        "Fn::GetAtt": [
+          "CanonicalDnsKey",
+          "Arn"
+        ]
+      }
+    }
+  }
+}

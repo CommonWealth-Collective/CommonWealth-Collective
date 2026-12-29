@@ -51,23 +51,5 @@ class TestAudit(unittest.TestCase):
         self.assertIn("${PublicHostedZoneId}", grant["Condition"]["ArnLike"]["aws:SourceArn"])
 
 
-    def test_new_dns_logging_does_not_replace_existing_trail_or_group(self):
-        self.assertEqual(TEMPLATE["Parameters"]["CanonicalHostedZoneId"]["Default"], "")
-        legacy=RESOURCES["DNSLogGroup"]
-        self.assertEqual(legacy["Properties"]["LogGroupName"],"/aws/route53/commonwealthcollective.website")
-        new=RESOURCES["CanonicalDNSLogGroup"]
-        self.assertEqual(new["Condition"],"HasCanonicalHostedZone")
-        self.assertEqual(new["DeletionPolicy"],"Retain")
-        self.assertEqual(new["UpdateReplacePolicy"],"Retain")
-        self.assertEqual(new["Properties"],dict(legacy["Properties"],LogGroupName="/aws/route53/commonwealthcollective.org"))
-        grant=json.loads(RESOURCES["CanonicalDNSLogDeliveryPolicy"]["Properties"]["PolicyDocument"]["Fn::Sub"])["Statement"][0]
-        self.assertIn("/aws/route53/commonwealthcollective.org:*",grant["Resource"])
-        self.assertEqual(grant["Condition"]["StringEquals"]["aws:SourceAccount"],"${AWS::AccountId}")
-        self.assertIn("${CanonicalHostedZoneId}",grant["Condition"]["ArnLike"]["aws:SourceArn"])
-        key=next(x for x in RESOURCES["AuditKey"]["Properties"]["KeyPolicy"]["Statement"] if x["Sid"]=="AllowDNSLogEncryption")
-        contexts=key["Condition"]["ArnEquals"]["kms:EncryptionContext:aws:logs:arn"]
-        self.assertEqual({c["Fn::Sub"].split("/")[-1] for c in contexts},{"commonwealthcollective.org","commonwealthcollective.website"})
-        self.assertEqual(sum(r["Type"]=="AWS::CloudTrail::Trail" for r in RESOURCES.values()),1)
-
 if __name__ == "__main__":
     unittest.main()

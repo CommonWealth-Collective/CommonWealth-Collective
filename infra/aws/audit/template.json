@@ -6,12 +6,6 @@
       "Type": "String",
       "AllowedPattern": "^Z[A-Z0-9]+$",
       "Description": "Existing public zone ID without /hostedzone/ prefix"
-    },
-    "CanonicalHostedZoneId": {
-      "Type": "String",
-      "Default": "",
-      "AllowedPattern": "^$|^Z[A-Z0-9]+$",
-      "Description": "Existing commonwealthcollective.org public hosted zone ID. Leave empty if its DNS logging is managed separately."
     }
   },
   "Rules": {
@@ -27,39 +21,6 @@
             ]
           },
           "AssertDescription": "Route 53 query log group must live in us-east-1."
-        }
-      ]
-    },
-    "DistinctHostedZones": {
-      "RuleCondition": {
-        "Fn::Not": [
-          {
-            "Fn::Equals": [
-              {
-                "Ref": "CanonicalHostedZoneId"
-              },
-              ""
-            ]
-          }
-        ]
-      },
-      "Assertions": [
-        {
-          "Assert": {
-            "Fn::Not": [
-              {
-                "Fn::Equals": [
-                  {
-                    "Ref": "CanonicalHostedZoneId"
-                  },
-                  {
-                    "Ref": "PublicHostedZoneId"
-                  }
-                ]
-              }
-            ]
-          },
-          "AssertDescription": "New and legacy hosted zones must be distinct."
         }
       ]
     }
@@ -144,14 +105,9 @@
               "Resource": "*",
               "Condition": {
                 "ArnEquals": {
-                  "kms:EncryptionContext:aws:logs:arn": [
-                    {
-                      "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.website"
-                    },
-                    {
-                      "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.org"
-                    }
-                  ]
+                  "kms:EncryptionContext:aws:logs:arn": {
+                    "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.website"
+                  }
                 }
               }
             }
@@ -354,47 +310,6 @@
           "Fn::Sub": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"Service\": \"route53.amazonaws.com\"}, \"Action\": [\"logs:CreateLogStream\", \"logs:PutLogEvents\"], \"Resource\": \"arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.website:*\", \"Condition\": {\"StringEquals\": {\"aws:SourceAccount\": \"${AWS::AccountId}\"}, \"ArnLike\": {\"aws:SourceArn\": \"arn:${AWS::Partition}:route53:::hostedzone/${PublicHostedZoneId}\"}}}]}"
         }
       }
-    },
-    "CanonicalDNSLogGroup": {
-      "Type": "AWS::Logs::LogGroup",
-      "DeletionPolicy": "Retain",
-      "UpdateReplacePolicy": "Retain",
-      "Properties": {
-        "LogGroupName": "/aws/route53/commonwealthcollective.org",
-        "KmsKeyId": {
-          "Fn::GetAtt": [
-            "AuditKey",
-            "Arn"
-          ]
-        },
-        "RetentionInDays": 30
-      },
-      "Condition": "HasCanonicalHostedZone",
-      "Metadata": {
-        "com.aws.cloudformation.Context": {
-          "why": "New canonical public zone query logs encrypted with the existing rotating audit key.",
-          "must": "Retain legacy DNS logs and key, 30-day query retention, no new CloudTrail or hosted zone."
-        }
-      }
-    },
-    "CanonicalDNSLogDeliveryPolicy": {
-      "Type": "AWS::Logs::ResourcePolicy",
-      "DependsOn": [
-        "CanonicalDNSLogGroup"
-      ],
-      "Properties": {
-        "PolicyName": "commonwealth-org-route53-query-delivery",
-        "PolicyDocument": {
-          "Fn::Sub": "{\"Version\": \"2012-10-17\", \"Statement\": [{\"Effect\": \"Allow\", \"Principal\": {\"Service\": \"route53.amazonaws.com\"}, \"Action\": [\"logs:CreateLogStream\", \"logs:PutLogEvents\"], \"Resource\": \"arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.org:*\", \"Condition\": {\"StringEquals\": {\"aws:SourceAccount\": \"${AWS::AccountId}\"}, \"ArnLike\": {\"aws:SourceArn\": \"arn:${AWS::Partition}:route53:::hostedzone/${CanonicalHostedZoneId}\"}}}]}"
-        }
-      },
-      "Condition": "HasCanonicalHostedZone",
-      "Metadata": {
-        "com.aws.cloudformation.Context": {
-          "why": "Allow Route 53 query logs from exactly the .org zone to its separate retained group.",
-          "must": "Do not broaden SourceArn, SourceAccount or resource path; preserve legacy delivery policy."
-        }
-      }
     }
   },
   "Outputs": {
@@ -423,31 +338,6 @@
           "Arn"
         ]
       }
-    },
-    "CanonicalDNSLogGroupArn": {
-      "Condition": "HasCanonicalHostedZone",
-      "Value": {
-        "Fn::Sub": "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/route53/commonwealthcollective.org"
-      }
-    }
-  },
-  "Metadata": {
-    "AWSToolsMetrics": {
-      "AWSAgentToolkit": "aws-cloudformation@3"
-    }
-  },
-  "Conditions": {
-    "HasCanonicalHostedZone": {
-      "Fn::Not": [
-        {
-          "Fn::Equals": [
-            {
-              "Ref": "CanonicalHostedZoneId"
-            },
-            ""
-          ]
-        }
-      ]
     }
   }
 }
