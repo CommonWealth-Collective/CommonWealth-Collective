@@ -4,6 +4,26 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { stdin, stdout } from 'node:process';
 
+// These are public identifiers for the target secretless Cognito SRP client.
+// Credentials and authenticator responses remain interactive, never in the
+// environment, command-line arguments, or shell history.
+const config = {
+  UserPoolId: process.env.COGNITO_USER_POOL_ID ?? '',
+  ClientId: process.env.COGNITO_CLIENT_ID ?? '',
+  email: process.env.COGNITO_ENROLL_EMAIL ?? '',
+};
+if (!/^[a-z][a-z0-9-]*_[A-Za-z0-9]+$/.test(config.UserPoolId)
+    || !/^[A-Za-z0-9_]{1,128}$/.test(config.ClientId)
+    || !/^[^\s@]+@[^\s@]+$/.test(config.email)) {
+  console.error('Set COGNITO_USER_POOL_ID, COGNITO_CLIENT_ID and COGNITO_ENROLL_EMAIL to the target pool, secretless app client and authorized email.');
+  process.exit(2);
+}
+if (!stdin.isTTY || !stdout.isTTY) {
+  console.error('Enrollment requires an interactive terminal; do not pipe credentials or authenticator codes.');
+  process.exit(2);
+}
+
+
 let hidden = false;
 const output = new Writable({
 write(chunk, encoding, callback) {
@@ -22,10 +42,10 @@ finally { hidden = false; stdout.write('\n'); }
 }
 const memory = { getItem: () => null, setItem() {},
 removeItem() {}, clear() {} };
-const email = 'chasekierancameron@gmail.com';
+const { email } = config;
 const pool = new CognitoUserPool({
-UserPoolId: 'us-west-2_ERaxLPyha',
-ClientId: '6l6k5iajku5mc0namgp4t89ji4',
+UserPoolId: config.UserPoolId,
+ClientId: config.ClientId,
 Storage: memory
 });
 const user = new CognitoUser({ Username: email,

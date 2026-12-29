@@ -14,6 +14,31 @@ This root provisions one dedicated EC2 instance in the primary region's private 
 - Admin host subnet CIDR is admitted to PostgreSQL on each regional database security group so the Global Database writer endpoint remains reachable after a regional promotion through existing VPC peering routes.
 - Cognito access tokens are held in page memory, not localStorage/sessionStorage. TOTP is required by the Cognito pool.
 
+## Interactive administrator enrollment
+
+An already authorized administrator can enroll with the existing Cognito SRP
+client from a trusted interactive terminal. Obtain the target pool ID and
+**secretless** app client ID from the approved deployment; the user must
+already be provisioned in that pool. The enrollment helper does not grant
+administrative roles.
+
+```sh
+cd apps/admin
+npm ci
+COGNITO_USER_POOL_ID='<pool-id>' \
+COGNITO_CLIENT_ID='<public-app-client-id>' \
+COGNITO_ENROLL_EMAIL='<authorized-email>' \
+  node enroll.mjs
+```
+
+Replace the placeholders with those public identifiers and the authorized
+account email. Enter the password and authenticator responses only at the
+hidden prompts; do not pass them as environment variables, command arguments,
+or redirected input. Keep the displayed authenticator enrollment key private.
+The helper retains the existing password-change and TOTP challenge flow and
+does not store credentials or tokens on disk. Do not use this helper to
+authenticate against a live pool from automated tests.
+
 ## AMI and release bundle contract
 
 Supply a hardened AL2023 AMI with Nginx, Node.js 22, AWS CLI v2, SSM Agent, auditd, CloudWatch Agent, and the Amazon RDS global CA bundle at the configured path. The image must have SELinux enforcing, current security patches, no interactive SSH access, and a minimal package set.
