@@ -177,39 +177,86 @@ def from_our_forwarder(item, parsed, table):
     marker = str(parsed.get("X-CommonWealth-Forwarded-Archive-ID",""))
     return bool(marker and ID.fullmatch(marker) and recorded(table, marker))
 
+# Diagnostics contain only an enumerated stage, exception class and known AWS error
+# code. Never log exception text, AWS Error.Message, request ID or email metadata.
+STAGES = frozenset({"initialize", "batch_validation", "metadata_validation", "dedupe_read",
+    "archive_get", "archive_read", "loop_check", "loop_marker_write", "mime_build",
+    "send_pacing", "ses_send", "dedupe_write"})
+SAFE_CLASS = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}\Z")
+AWS_ERROR_CODES = frozenset({
+    "AccessDenied", "AccessDeniedException", "UnauthorizedOperation", "UnrecognizedClientException",
+    "InvalidClientTokenId", "ExpiredToken", "ExpiredTokenException", "InvalidSignatureException",
+    "SignatureDoesNotMatch", "InvalidAccessKeyId", "InvalidToken", "InvalidParameter", "InvalidParameterValue",
+    "ValidationError", "ValidationException", "BadRequestException", "BadRequest", "MessageRejected",
+    "MailFromDomainNotVerifiedException", "NotFoundException", "ResourceNotFoundException",
+    "NoSuchKey", "NoSuchBucket", "NotFound", "NoSuchVersion", "InvalidObjectState",
+    "AccountSuspendedException", "SendingPausedException", "ConfigurationSetDoesNotExist",
+    "ConfigurationSetSendingPaused", "ConfigurationSetSendingPausedException",
+    "TooManyRequestsException", "Throttling", "ThrottlingException", "ThrottledException",
+    "LimitExceededException", "ServiceUnavailable", "ServiceUnavailableException", "InternalFailure",
+    "InternalServerError", "InternalError", "SlowDown", "RequestTimeout",
+    "ConditionalCheckFailedException", "ProvisionedThroughputExceededException",
+    "TransactionConflictException", "RequestLimitExceeded", "KMSAccessDeniedException", "KMSDisabledException",
+    "KMSInvalidStateException", "KMSNotFoundException", "KMSOptInRequired", "KMSThrottlingException",
+})
+class ForwardFailure(RuntimeError):
+    def __init__(self, stage, error):
+        self.stage = stage if stage in STAGES else "unknown"
+        name = type(error).__name__
+        self.error_class = name if SAFE_CLASS.fullmatch(name) else "UnknownError"
+        response = getattr(error, "response", None)
+        code = response.get("Error", {}).get("Code") if isinstance(response, dict) and isinstance(response.get("Error"), dict) else None
+        self.aws_code = code if isinstance(code, str) and code in AWS_ERROR_CODES else ("UnknownAwsCode" if code is not None else "none")
+        super().__init__("forwarding failed")
+    def diagnostic(self):
+        return f"forward_failed stage={self.stage} exception={self.error_class} aws_code={self.aws_code}"
+
 def process(item, s3, ses, table, bucket, region, configuration, sleeper=time.sleep):
-    if item.get("v") != 1:
-        raise ValueError("unsupported message metadata")
-    mid = safe_id(item["id"])
-    aliases_for(item)
-    if recorded(table, mid):
-        return "duplicate"
-    key = PREFIX+mid
-    # Read at most the conservative MIME cap + 1; for large objects use just headers.
-    response = s3.get_object(Bucket=bucket, Key=key)
-    reader = response["Body"]
+    stage = "metadata_validation"
     try:
-        raw = reader.read(min(int(response["ContentLength"]), MAX_FORWARD_BYTES+1))
-        if not raw or len(raw) != min(int(response["ContentLength"]), MAX_FORWARD_BYTES+1):
-            raise RuntimeError("short archive read")
-    finally:
-        reader.close()
-    parsed, _ = parse_headers(raw)
-    if from_our_forwarder(item, parsed, table):
-        save_record(table, mid, "loop_archived")
-        print("loop_archived")  # operational count only; never message contents
-        return "loop_archived"
-    payload, kind = build_message(item, raw, bucket, region)
-    # Single FIFO message group serializes worker invocations; minimum spacing accommodates sandbox 1/s.
-    sleeper(1.1)
-    result = ses.send_email(FromEmailAddress=FROM, Destination={"ToAddresses":[TO]},
-        FeedbackForwardingEmailAddress=TO, Content={"Raw":{"Data":payload}},
-        ConfigurationSetName=configuration,
-        EmailTags=[{"Name":"ForwardingRule","Value":"cw-org"},{"Name":"ArchiveId","Value":mid}])
-    # Record only after acceptance. If SES accepts but this write fails, a later retry
-    # may duplicate (no SES idempotency token), preferred to silent missing email.
-    save_record(table, mid, kind, result["MessageId"])
-    return kind
+        if item.get("v") != 1:
+            raise ValueError("unsupported message metadata")
+        mid = safe_id(item["id"])
+        aliases_for(item)
+        stage = "dedupe_read"
+        if recorded(table, mid):
+            return "duplicate"
+        key = PREFIX+mid
+        # Read at most the conservative MIME cap + 1; for large objects use just headers.
+        stage = "archive_get"
+        response = s3.get_object(Bucket=bucket, Key=key)
+        stage = "archive_read"
+        reader = response["Body"]
+        try:
+            raw = reader.read(min(int(response["ContentLength"]), MAX_FORWARD_BYTES+1))
+            if not raw or len(raw) != min(int(response["ContentLength"]), MAX_FORWARD_BYTES+1):
+                raise RuntimeError("short archive read")
+        finally:
+            reader.close()
+        stage = "loop_check"
+        parsed, _ = parse_headers(raw)
+        if from_our_forwarder(item, parsed, table):
+            stage = "loop_marker_write"
+            save_record(table, mid, "loop_archived")
+            print("loop_archived")  # operational count only; never message contents
+            return "loop_archived"
+        stage = "mime_build"
+        payload, kind = build_message(item, raw, bucket, region)
+        # Single FIFO message group serializes worker invocations; minimum spacing accommodates sandbox 1/s.
+        stage = "send_pacing"
+        sleeper(1.1)
+        stage = "ses_send"
+        result = ses.send_email(FromEmailAddress=FROM, Destination={"ToAddresses":[TO]},
+            FeedbackForwardingEmailAddress=TO, Content={"Raw":{"Data":payload}},
+            ConfigurationSetName=configuration,
+            EmailTags=[{"Name":"ForwardingRule","Value":"cw-org"},{"Name":"ArchiveId","Value":mid}])
+        # Record only after acceptance. If SES accepts but this write fails, a later retry
+        # may duplicate (no SES idempotency token), preferred to silent missing email.
+        stage = "dedupe_write"
+        save_record(table, mid, kind, result["MessageId"])
+        return kind
+    except Exception as error:
+        raise ForwardFailure(stage, error) from None
 
 class BoundTable:
     def __init__(self, client, table_name):
@@ -227,19 +274,24 @@ def process_batch(event, s3, ses, table, bucket, region, configuration, sleeper=
             if record.get("eventSource") != "aws:sqs" or record.get("attributes",{}).get("MessageGroupId") != GROUP:
                 raise ValueError("unexpected source or FIFO group")
             process(json.loads(record["body"]), s3, ses, table, bucket, region, configuration, sleeper)
-        except Exception:
+        except Exception as error:
             # Preserve FIFO ordering by returning failed and unprocessed items.
-            # No exception text or event body: API errors can include sensitive data.
-            print("forward_failed")
+            failure = error if isinstance(error, ForwardFailure) else ForwardFailure("batch_validation", error)
+            print(failure.diagnostic())
             failures.extend({"itemIdentifier":remaining["messageId"]} for remaining in records[index:])
             break
     return {"batchItemFailures":failures}
 
 def handler(event, context):
-    import boto3
-    from botocore.config import Config
-    # Avoid hidden retries around non-idempotent SES SendEmail; SQS owns retries.
-    config = Config(retries={"mode":"standard","total_max_attempts":1}, connect_timeout=5, read_timeout=15)
-    return process_batch(event, boto3.client("s3"), boto3.client("sesv2", config=config),
-        BoundTable(boto3.client("dynamodb"), os.environ["DEDUPE_TABLE"]),
-        os.environ["ARCHIVE_BUCKET"], os.environ["AWS_REGION"], os.environ["CONFIGURATION_SET"])
+    try:
+        import boto3
+        from botocore.config import Config
+        # Avoid hidden retries around non-idempotent SES SendEmail; SQS owns retries.
+        config = Config(retries={"mode":"standard","total_max_attempts":1}, connect_timeout=5, read_timeout=15)
+        s3, ses = boto3.client("s3"), boto3.client("sesv2", config=config)
+        table = BoundTable(boto3.client("dynamodb"), os.environ["DEDUPE_TABLE"])
+        bucket, region, configuration = os.environ["ARCHIVE_BUCKET"], os.environ["AWS_REGION"], os.environ["CONFIGURATION_SET"]
+    except Exception as error:
+        print(ForwardFailure("initialize", error).diagnostic())
+        raise RuntimeError("forwarding initialization failed") from None
+    return process_batch(event, s3, ses, table, bucket, region, configuration)
