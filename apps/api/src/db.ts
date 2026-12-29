@@ -20,6 +20,8 @@ if (!caPath) throw new Error('DATABASE_SSL_CA must point to the trusted Amazon R
 const rdsClients = (topology.kind === 'global' ? controlRegions : []).map(region => ({ region, client: new RDSClient({ region }) }))
 let cachedWriterRegion: { region: string; expiresAt: number } | undefined
 
+// IAM tokens are signed for the writer region, not necessarily the region
+// where this API is running. Re-read global topology on a short cache interval.
 async function discoverWriterRegion(): Promise<string> {
   if (topology.kind === 'regional-test') return topology.region
   const globalClusterId = topology.clusterId
@@ -43,6 +45,9 @@ async function discoverWriterRegion(): Promise<string> {
   throw new Error(`Unable to discover Aurora Global Database writer region: ${String(lastError)}`)
 }
 
+// pg calls the password provider for new connections, so IAM tokens are
+// generated fresh rather than recorded in an environment variable. Existing
+// connections get their per-request RLS identity in community.ts.
 const pool = new Pool({
   host,
   port,

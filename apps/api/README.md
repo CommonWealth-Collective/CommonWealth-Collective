@@ -1,5 +1,7 @@
 # Aurora API service
 
+**On this page:** [Implemented foundation](#implemented-foundation) · [Required environment](#required-environment) · [Trust and transaction rules](#trust-and-transaction-rules) · [Incomplete](#incomplete)
+
 This is the server-side boundary between Cognito, the React application, and Aurora PostgreSQL. Browser code must never receive database credentials or connect to the database directly.
 
 ## Implemented foundation

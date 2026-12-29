@@ -54,6 +54,8 @@ async function api(path:string, init:RequestInit={}) {
   }
   return response.json()
 }
+// The frontend role check improves presentation; the private API independently
+// verifies every read/write permission. Do not rely on hidden buttons for RBAC.
 async function loadDashboard() {
   try {
     const [me,dashboard,ticketData]=await Promise.all([api('/api/me'),api('/api/admin/dashboard'),api('/api/admin/tickets')])
@@ -62,6 +64,8 @@ async function loadDashboard() {
     renderDashboard(me.profile,dashboard,ticketData.tickets??[])
   } catch(error) { if(accessToken) shell(`<p class="error">${escapeHtml((error as Error).message)}</p><button id="retry" class="primary">RETRY</button>`);root.querySelector('#retry')?.addEventListener('click',()=>void loadDashboard()) }
 }
+// Keep dynamic text escaped or formatted before it enters HTML. Rebind
+// controls after rendering; director views intentionally omit write forms.
 function renderDashboard(profile:any,data:any,tickets:any[]) {
   const writable=isAdminWriter(roles)
   const summary=data.summary??{}
@@ -84,6 +88,8 @@ function renderDashboard(profile:any,data:any,tickets:any[]) {
   const form=root.querySelector<HTMLFormElement>('#certificate')
   if(form){
     const status=form.querySelector('p')!
+    // Download an existing immutable proof separately from issuing a new one.
+    // The backend enforces issuance gating, even when the form is visible.
     async function download(f:HTMLFormElement,create:boolean){
       const data=new FormData(f)
       const id=String(data.get('id')).trim(),month=String(data.get('month')),name=String(data.get('name')).trim()

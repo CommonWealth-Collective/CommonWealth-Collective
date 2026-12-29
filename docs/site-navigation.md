@@ -20,3 +20,16 @@ expenses remain distinct from projected budgets.
 
 All 17 primary page paths and legacy aliases remain intact; controls support
 keyboard, touch, Escape dismissal, normal browser links and Back/Forward.
+
+
+## Bookmarkable public preview routes
+
+| Area | Paths |
+|---|---|
+| Introduction | [Home](https://commonwealthcollective.org/), [About](https://commonwealthcollective.org/about), [People](https://commonwealthcollective.org/people) |
+| Participate | [Volunteers](https://commonwealthcollective.org/volunteers), [Membership](https://commonwealthcollective.org/membership), [Calendar](https://commonwealthcollective.org/calendar) |
+| Account and contribution | [Account](https://commonwealthcollective.org/account), [Signup](https://commonwealthcollective.org/signup), [Profile](https://commonwealthcollective.org/profile), [Forum](https://commonwealthcollective.org/forum) |
+| Governance and safety | [Bylaws](https://commonwealthcollective.org/bylaws), [Safety forms](https://commonwealthcollective.org/policies-and-forms), [Terms/Privacy](https://commonwealthcollective.org/terms-and-privacy), [Volunteer confirmation](https://commonwealthcollective.org/volunteer-confirmation) |
+| Public accountability | [Fundraising](https://commonwealthcollective.org/fundraising), [Meeting archive](https://commonwealthcollective.org/meeting-archive), [Financial accountability](https://commonwealthcollective.org/financial-accountability) |
+
+Legacy paths remain fixed same-origin aliases in the application router. This is a navigation map for the synthetic-data preview, not a public route to the private administration host; session and role restrictions still apply to account tools.

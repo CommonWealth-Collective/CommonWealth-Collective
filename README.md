@@ -10,6 +10,41 @@ Responsive public-facing community site and volunteer/community data foundation.
 
 The [canonical domain migration runbook](docs/domain-migration.md) covers dual-domain compatibility and cutover gates.
 
+![Public synthetic preview, private administration, planned production architecture](docs/diagrams/project-status.svg)
+
+## Contents
+
+- [Find your way around](#find-your-way-around)
+- [Fundraising and launch budget](#fundraising--first-year-launch-target-5000)
+- [System map](#system-map)
+- [Front end](#front-end)
+- [Volunteer workspace and community exchange](#volunteer-workspace-and-community-exchange)
+- [Public meeting archive](#public-meeting-archive)
+- [Public financial accountability](#public-financial-accountability)
+- [Backend direction](#backend-direction)
+- [Private administration](#private-administration)
+- [Security and architecture](#security-and-architecture)
+- [Deployment status](#deployment-status)
+- [Launch gates](#launch-gates)
+- [Governance decisions still required](#governance-decisions-still-required)
+- [Proposed founding governance](#proposed-founding-governance)
+- [Operational safety, insurance and forms](#operational-safety-insurance-and-forms)
+
+## Find your way around
+
+| Destination | Public site / documentation |
+|---|---|
+| Organization and participation | [Home](https://commonwealthcollective.org/), [About](https://commonwealthcollective.org/about), [People](https://commonwealthcollective.org/people), [Volunteer](https://commonwealthcollective.org/volunteers), [Membership](https://commonwealthcollective.org/membership), [Calendar](https://commonwealthcollective.org/calendar) |
+| Volunteer tools | [Account](https://commonwealthcollective.org/account), [Sign up](https://commonwealthcollective.org/signup), [Profile](https://commonwealthcollective.org/profile), [Community forum](https://commonwealthcollective.org/forum), [Feature and API contract](docs/api-feature-contract.md) |
+| Accountability and governance | [Meeting archive](https://commonwealthcollective.org/meeting-archive), [Financial accountability](https://commonwealthcollective.org/financial-accountability), [Fundraising](https://commonwealthcollective.org/fundraising), [Proposed bylaws](https://commonwealthcollective.org/bylaws), [Safety policies](https://commonwealthcollective.org/policies-and-forms), [Terms and privacy](https://commonwealthcollective.org/terms-and-privacy), [Volunteer confirmation](https://commonwealthcollective.org/volunteer-confirmation) |
+| Development and architecture | [Architecture maps](docs/architecture-map.md), [Source map](docs/architecture-map.md#source-directory-guide), [Development and release workflow](docs/development-and-release.md), [Data model](docs/data-model.md) |
+| Security and operations | [Identity](docs/identity.md), [Cryptography](docs/cryptography.md), [Privacy review](docs/privacy-implementation-review.md), [.org domain migration](docs/domain-migration.md), [Mail forwarding](infra/aws/mail-forwarding/README.md), [Production architecture plan](docs/production-architecture.md) |
+| Documentation and wiki | [Documentation index](docs/README.md), [GitHub wiki](https://github.com/CommonWealth-Collective/CommonWealth-Collective/wiki), [Wiki source map](docs/wiki/Home.md), [Full site navigation](docs/site-navigation.md) |
+
+The public links are the isolated preview; authenticated participation requires an account and the current agreement. The private administration interface is intentionally not linked from the public site map. The proposed bylaws and safety policies are not adopted solely by being displayed.
+
+<a name="fundraising--first-year-launch-target-5000"></a>
+
 ## Fundraising | first-year launch target: $5,000
 
 Help the Collective establish its legal foundation, sustain a lean first-year website, and build accountable community operations. [See the startup fundraising roadmap](https://commonwealthcollective.org/fundraising) or **[pledge / ask how to donate](mailto:admin@commonwealthcollective.org?subject=CommonWealth%20Collective%20-%20fundraising%20pledge)**.
@@ -84,7 +119,7 @@ Amazon Cognito handles account login. See [authentication setup and self-reporte
 
 ## Deployment status
 
-A prior regional preview passed HTTPS smoke checks on December 24, 2026; that does not attest this checkout or a future release. The source is the release candidate, not a declaration that every feature below is live. CloudFront connects over HTTPS to a private load balancer. ECS scales from two to six Fargate tasks in Oregon. The isolated administration host serves HTTPS on loopback over an SSM tunnel. The API connects to Aurora using IAM and certificate-validated TLS.
+The canonical .org migration and dual-domain HTTPS preview were verified on December 29, 2026. The regional test application release from commit `2706c08984a9` was deployed; mail forwarding v7 was independently verified by the SES delivery metric. Existing .website verification links remain supported. These are dated release observations, not a claim about this checkout or subsequent deployment. The source is not a declaration that every feature below is live. CloudFront connects over HTTPS to a private load balancer. ECS scales from two to six Fargate tasks in Oregon. The isolated administration host serves HTTPS on loopback over an SSM tunnel. The API connects to Aurora using IAM and certificate-validated TLS.
 
 The [cryptography guide](docs/cryptography.md) explains how to verify the negotiated groups. We observed X25519MLKEM768 on sampled viewer and load-balancer-to-task connections. Aurora negotiated P-256. The preview publishes an ML-DSA-87 [test verification key](https://commonwealthcollective.org/api/public/certificate-keys). Genuine issuance is disabled.
 
