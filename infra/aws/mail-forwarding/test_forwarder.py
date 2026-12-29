@@ -144,8 +144,36 @@ class TestWorker(unittest.TestCase):
         with patch("builtins.print") as p:
             self.assertEqual(worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper),
                 {"batchItemFailures":[{"itemIdentifier":"q-id"}]})
-            p.assert_called_once_with("forward_failed")
+            p.assert_called_once_with("forward_failed stage=ses_send exception=RuntimeError aws_code=none")
         self.assertFalse(self.table.data)
+    def test_safe_aws_code_and_stage(self):
+        class ClientError(Exception):
+            def __init__(self,code):
+                super().__init__("sensitive AWS response text")
+                self.response={"Error":{"Code":code,"Message":"message contents never logged"},"RequestId":"sensitive ID"}
+        self.ses.send_email.side_effect=ClientError("AccessDeniedException")
+        event={"Records":[{"eventSource":"aws:sqs","messageId":"q-id","attributes":{"MessageGroupId":worker.GROUP},"body":json.dumps(ITEM)}]}
+        with patch("builtins.print") as p:
+            worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper)
+            p.assert_called_once_with("forward_failed stage=ses_send exception=ClientError aws_code=AccessDeniedException")
+        self.ses.send_email.side_effect=ClientError("attacker@example.net private\ntext")
+        with patch("builtins.print") as p:
+            worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper)
+            p.assert_called_once_with("forward_failed stage=ses_send exception=ClientError aws_code=UnknownAwsCode")
+    def test_archive_get_diagnostic(self):
+        self.s3.get_object.side_effect=RuntimeError("private")
+        with self.assertRaises(worker.ForwardFailure) as error: self.process()
+        self.assertEqual(error.exception.diagnostic(),"forward_failed stage=archive_get exception=RuntimeError aws_code=none")
+    def test_dedupe_write_diagnostic(self):
+        self.table.put_item=Mock(side_effect=RuntimeError("private"))
+        with self.assertRaises(worker.ForwardFailure) as error: self.process()
+        self.assertEqual(error.exception.diagnostic(),"forward_failed stage=dedupe_write exception=RuntimeError aws_code=none")
+        self.ses.send_email.assert_called_once()
+    def test_dedupe_read_diagnostic(self):
+        self.table.get_item=Mock(side_effect=RuntimeError("private"))
+        with self.assertRaises(worker.ForwardFailure) as error: self.process()
+        self.assertEqual(error.exception.diagnostic(),"forward_failed stage=dedupe_read exception=RuntimeError aws_code=none")
+        self.ses.send_email.assert_not_called()
     def test_fifo_stops_after_failure(self):
         self.ses.send_email.side_effect=RuntimeError("quota")
         records=[{"eventSource":"aws:sqs","messageId":i,"attributes":{"MessageGroupId":worker.GROUP},
@@ -177,7 +205,8 @@ class TestWorker(unittest.TestCase):
         with self.assertRaises(RuntimeError): self.process()
         self.ses.send_email.assert_not_called()
     def test_archive_bound(self):
-        with self.assertRaises(ValueError): self.process(dict(ITEM,id="../mail/old"))
+        with self.assertRaises(worker.ForwardFailure) as error: self.process(dict(ITEM,id="../mail/old"))
+        self.assertEqual(error.exception.stage,"metadata_validation")
         self.s3.get_object.assert_not_called()
 
 class TestTemplate(unittest.TestCase):
