@@ -130,6 +130,8 @@ class TestWorker(unittest.TestCase):
         self.assertEqual(call["FromEmailAddress"],worker.FROM)
         self.assertEqual(call["Destination"],{"ToAddresses":[worker.TO]})
         self.assertEqual(call["FeedbackForwardingEmailAddress"],worker.TO)
+        self.assertEqual(call["FromEmailAddressIdentityArn"],"arn:aws:ses:us-west-2:915361877680:identity/commonwealthcollective.org")
+        self.assertEqual(call["FeedbackForwardingEmailAddressIdentityArn"],"arn:aws:ses:us-west-2:915361877680:identity/chase@ckcameron.net")
         self.sleeper.assert_called_once_with(1.1)
         self.assertEqual(self.table.data["inbound123"]["SesMessageId"]["S"],"ses-out-1")
     def test_failed_send_retries_no_marker(self):
@@ -144,8 +146,94 @@ class TestWorker(unittest.TestCase):
         with patch("builtins.print") as p:
             self.assertEqual(worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper),
                 {"batchItemFailures":[{"itemIdentifier":"q-id"}]})
-            p.assert_called_once_with("forward_failed")
+            p.assert_called_once_with("forward_failed stage=ses_send exception=RuntimeError aws_code=none")
         self.assertFalse(self.table.data)
+    def test_safe_aws_code_and_stage(self):
+        class ClientError(Exception):
+            def __init__(self,code):
+                super().__init__("sensitive AWS response text")
+                self.response={"Error":{"Code":code,"Message":"message contents never logged"},"RequestId":"sensitive ID"}
+        self.ses.send_email.side_effect=ClientError("AccessDeniedException")
+        event={"Records":[{"eventSource":"aws:sqs","messageId":"q-id","attributes":{"MessageGroupId":worker.GROUP},"body":json.dumps(ITEM)}]}
+        with patch("builtins.print") as p:
+            worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper)
+            p.assert_called_once_with("forward_failed stage=ses_send exception=ClientError aws_code=AccessDeniedException iam_action=unknown iam_resource=unknown iam_reason=unknown")
+        self.ses.send_email.side_effect=ClientError("attacker@example.net private\ntext")
+        with patch("builtins.print") as p:
+            worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper)
+            p.assert_called_once_with("forward_failed stage=ses_send exception=ClientError aws_code=UnknownAwsCode")
+    def test_access_denied_resource_categories(self):
+        arn_prefix=worker.SES_ARN_PREFIX
+        for target,category in (
+            ("identity/"+worker.DOMAIN,"verified_domain"),
+            ("identity/"+worker.FROM,"fixed_sender"),
+            ("identity/"+worker.TO,"fixed_recipient"),
+            ("configuration-set/cfg","exact_configuration_set"),
+            ("identity/private-person@example.net","other_identity"),
+            ("configuration-set/not-cfg","unknown"),
+            ("template/private-sensitive-template","unknown"),
+        ):
+            with self.subTest(category=category):
+                message=("User: arn:aws:sts::915361877680:assumed-role/private-role/private-session "
+                    "is not authorized to perform: ses:SendEmail on resource: "+arn_prefix+target+
+                    " because no identity-based policy allows the ses:SendEmail action")
+                self.assertEqual(worker.classify_iam_denial(message,"cfg"),("SendEmail",category,"no_identity_policy"))
+                class ClientError(Exception):
+                    def __init__(self):
+                        super().__init__("raw private error")
+                        self.response={"Error":{"Code":"AccessDeniedException","Message":message}}
+                failure=worker.ForwardFailure("ses_send",ClientError(),"cfg")
+                self.assertEqual(failure.diagnostic(),"forward_failed stage=ses_send exception=ClientError aws_code=AccessDeniedException iam_action=SendEmail iam_resource="+category+" iam_reason=no_identity_policy")
+                self.assertNotIn(target,failure.diagnostic())
+                self.assertNotIn("private-role",failure.diagnostic())
+    def test_access_denied_raw_and_reason(self):
+        message=("User: arn:aws:sts::915361877680:assumed-role/private-role/private-session "
+            "is not authorized to perform: ses:SendRawEmail on resource: "+worker.SES_ARN_PREFIX+"identity/"+worker.FROM+
+            " with an explicit deny in a service control policy: arn:aws:organizations::123456789012:policy/private")
+        self.assertEqual(worker.classify_iam_denial(message,"cfg"),("SendRawEmail","fixed_sender","explicit_deny"))
+    def test_access_denied_multiline_and_boundary(self):
+        message=("User arn:aws:sts::915361877680:assumed-role/private-role/private-session "
+            "is not authorized to perform ses:SendEmail\n on resource "+worker.SES_ARN_PREFIX+"identity/"+worker.DOMAIN+
+            "\n with an explicit deny in a permissions boundary: arn:aws:iam::915361877680:policy/private")
+        self.assertEqual(worker.classify_iam_denial(message,"cfg"),("SendEmail","verified_domain","explicit_deny"))
+    def test_access_denied_unknown_or_malicious_text(self):
+        target=worker.SES_ARN_PREFIX+"identity/"+worker.TO
+        messages=[
+            "sender@example.com secret raw text on resource: "+target,
+            "User: malicious\nis not authorized to perform: ses:SendEmail on resource: "+target,
+            "User: secret is not authorized to perform: ses:SendEmail on resource: "+target+"\tsecret",
+            "User: secret is not authorized to perform: ses:SendEmail on resource: "+target+"\x7fsecret",
+            "A"*8193,
+            None,
+        ]
+        for m in messages:
+            with self.subTest(m=str(m)[:15]):
+                self.assertEqual(worker.classify_iam_denial(m,"cfg"),("unknown","unknown","unknown"))
+        self.assertEqual(worker.classify_iam_denial(
+            "User: arn:aws:sts::915361877680:assumed-role/private/session is not authorized to perform: ses:SendBulkEmail on resource: "+target,
+            "cfg"),("unknown","fixed_recipient","unknown"))
+        class ClientError(Exception):
+            def __init__(self):
+                super().__init__("client error contains sender@example.com")
+                self.response={"Error":{"Code":"AccessDeniedException","Message":"raw attacker secret @example.com\n"+target}}
+        failure=worker.ForwardFailure("ses_send",ClientError(),"cfg")
+        self.assertEqual(failure.diagnostic(),"forward_failed stage=ses_send exception=ClientError aws_code=AccessDeniedException iam_action=unknown iam_resource=unknown iam_reason=unknown")
+        self.assertNotIn("example.com", failure.diagnostic())
+        self.assertNotIn("arn:", failure.diagnostic())
+    def test_archive_get_diagnostic(self):
+        self.s3.get_object.side_effect=RuntimeError("private")
+        with self.assertRaises(worker.ForwardFailure) as error: self.process()
+        self.assertEqual(error.exception.diagnostic(),"forward_failed stage=archive_get exception=RuntimeError aws_code=none")
+    def test_dedupe_write_diagnostic(self):
+        self.table.put_item=Mock(side_effect=RuntimeError("private"))
+        with self.assertRaises(worker.ForwardFailure) as error: self.process()
+        self.assertEqual(error.exception.diagnostic(),"forward_failed stage=dedupe_write exception=RuntimeError aws_code=none")
+        self.ses.send_email.assert_called_once()
+    def test_dedupe_read_diagnostic(self):
+        self.table.get_item=Mock(side_effect=RuntimeError("private"))
+        with self.assertRaises(worker.ForwardFailure) as error: self.process()
+        self.assertEqual(error.exception.diagnostic(),"forward_failed stage=dedupe_read exception=RuntimeError aws_code=none")
+        self.ses.send_email.assert_not_called()
     def test_fifo_stops_after_failure(self):
         self.ses.send_email.side_effect=RuntimeError("quota")
         records=[{"eventSource":"aws:sqs","messageId":i,"attributes":{"MessageGroupId":worker.GROUP},
@@ -177,7 +265,8 @@ class TestWorker(unittest.TestCase):
         with self.assertRaises(RuntimeError): self.process()
         self.ses.send_email.assert_not_called()
     def test_archive_bound(self):
-        with self.assertRaises(ValueError): self.process(dict(ITEM,id="../mail/old"))
+        with self.assertRaises(worker.ForwardFailure) as error: self.process(dict(ITEM,id="../mail/old"))
+        self.assertEqual(error.exception.stage,"metadata_validation")
         self.s3.get_object.assert_not_called()
 
 class TestTemplate(unittest.TestCase):
@@ -199,6 +288,10 @@ class TestTemplate(unittest.TestCase):
         send=next(x for x in statements if x.get("Action")==["ses:SendEmail"])
         self.assertEqual(send["Condition"]["ForAllValues:StringEquals"]["ses:Recipients"],[worker.TO])
         self.assertEqual(send["Condition"]["StringEquals"]["ses:FromAddress"],worker.FROM)
+        self.assertNotIn("ses:FeedbackAddress",send["Condition"]["StringEquals"])
+        self.assertEqual(send["Condition"]["StringEqualsIfExists"],{"ses:FeedbackAddress":worker.TO})
+        self.assertEqual(len(send["Resource"]),3)
+        self.assertEqual(send["Condition"]["ForAllValues:StringEquals"],{"ses:Recipients":[worker.TO]})
         self.assertEqual(send["Condition"]["Null"]["ses:Recipients"],"false")
         self.assertNotIn("*",send["Resource"])
         self.assertNotIn("ReservedConcurrentExecutions",t["Resources"]["Worker"]["Properties"])
