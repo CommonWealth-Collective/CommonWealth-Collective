@@ -1,0 +1,45 @@
+name: CommonWealth mail forwarding validation
+
+on:
+  pull_request:
+    paths:
+      - "infra/aws/mail-forwarding/**"
+      - ".github/workflows/mail-forwarding-validate.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "infra/aws/mail-forwarding/**"
+      - ".github/workflows/mail-forwarding-validate.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mail-forwarding:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra/aws/mail-forwarding
+    steps:
+      - name: Configure Git object format for this repository
+        run: git config --global init.defaultObjectFormat sha256
+        working-directory: ${{ runner.temp }}
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify exact triggering commit
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Reproduce committed CloudFormation body
+        run: |
+          python build_template.py
+          git diff --exit-code -- template.json
+      - name: Offline mail handling tests
+        run: python -m unittest -v test_forwarder.py
+      - name: Validate CloudFormation schema
+        run: |
+          python -m pip install 'cfn-lint==1.64.0'
+          cfn-lint --regions us-west-2 --template template.json
