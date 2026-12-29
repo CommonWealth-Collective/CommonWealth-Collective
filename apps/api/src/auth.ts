@@ -3,6 +3,8 @@ import { CognitoJwtVerifier } from 'aws-jwt-verify'
 const userPoolId = required('COGNITO_USER_POOL_ID')
 const clientId = required('COGNITO_APP_CLIENT_ID')
 
+// Audience and token type are pinned to the configured pool/client. An ID
+// token may describe a profile but is not an API authorization credential.
 export const accessTokenVerifier = CognitoJwtVerifier.create({
   userPoolId,
   tokenUse: 'access',

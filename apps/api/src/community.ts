@@ -12,6 +12,8 @@ declare module 'fastify' {
 
 export const agreementVersion = '2026-12-26-v5'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// Keep this list narrow: a new public endpoint requires an explicit read-only
+// contract, not a broad prefix or a permissive default.
 const publicReads = new Set(['/api/public/certificates/:id','/api/public/certificate-keys','/health/live', '/health/ready', '/api/public/events', '/api/public/announcements', '/api/public/organizations','/api/public/finance','/api/public/meeting-archive','/api/public/meeting-archive/:id','/api/public/meeting-archive/:id/recording'])
 
 export function registerCommunity(
@@ -46,6 +48,8 @@ export function registerCommunity(
     }
   })
 
+  // The current agreement is versioned; prior acceptance does not authorize a
+  // new version or substitute for explicit eligibility and safety attestation.
   app.get('/api/agreements',async(request)=>{
     const u=request.user!
     return withUserContext(u.cognitoSub,u.displayName,async(c,id)=>{
@@ -62,6 +66,8 @@ export function registerCommunity(
     })
   })
 
+  // Public key/status responses intentionally omit volunteer documents, contact
+  // details and private signing material. Full proofs remain account-gated.
   app.get('/api/public/certificate-keys', async () => {
     const keys=JSON.parse(env.CERTIFICATION_PUBLIC_KEYS_JSON??'[]')
     return {keys:keys.map((k:{id:string;spki:string})=>({id:k.id,spki:k.spki,algorithm:'ML-DSA-87'}))}
@@ -111,6 +117,8 @@ export function registerCommunity(
 
   // Links and governance notes never appear in anonymous public feeds.
   // Explicit role checks complement the database's transaction-local RLS.
+  // Conference details have an authenticated membership boundary, separate
+  // from the public calendar and event descriptions.
   app.get('/api/member/meetings', async (request, reply) => {
     const user = request.user!
     const result = await withUserContext(user.cognitoSub, user.displayName, async (client, _id, roles) => {
@@ -167,6 +175,8 @@ export function registerCommunity(
   // Keep the exchange feed bounded for phones. RLS is evaluated on every
   // joined row, so neither filters nor a client-provided category reveal
   // governance posts to volunteers who cannot see those categories.
+  // Operational discussion and formal governance use different membership
+  // boundaries. Return only eligible published records under the same RLS context.
   app.get('/api/forum', async (request, reply) => {
     const user=request.user!,q=request.query as {page?:string;kind?:string;category?:string;q?:string;open?:string}
     const page=Number(q.page??'1')
@@ -262,6 +272,10 @@ export function registerCommunity(
     })
   })
 
+  // All user-scoped queries must use this one transaction and its checked-out
+  // client. PostgreSQL set_config(..., true) makes the identity transaction-local;
+  // commit or rollback clears it before the pooled connection is reused.
+  // Never substitute a separate pool.query inside work: that would lose the RLS context.
   async function withUserContext<T>(cognitoSub: string, displayName: string, work: (client: PoolClient, userId: string, roles: string[]) => Promise<T>): Promise<T> {
     const client = await pool.connect()
     try {
@@ -271,6 +285,8 @@ export function registerCommunity(
         'SELECT id FROM public.app_users WHERE cognito_sub = $1',
         [cognitoSub],
       )
+      // First-use profile creation is idempotent under concurrent requests.
+      // The server maps the verified Cognito subject; browser names are not identity proof.
       if (user.rows.length === 0) {
         await client.query(
           'INSERT INTO public.app_users(cognito_sub,display_name) VALUES($1,$2) ON CONFLICT(cognito_sub) DO NOTHING',
@@ -284,6 +300,8 @@ export function registerCommunity(
       const userId = user.rows[0]?.id
       if (!userId) throw new Error('Unable to map Cognito identity to application profile')
       await client.query("SELECT set_config('app.user_id',$1,true)", [userId])
+      // Resolve roles from the database on each transaction, not from request
+      // fields or a stale browser role cache. RLS and route checks use this identity.
       const roleResult = await client.query<{role:string}>(
         'SELECT role FROM public.member_roles WHERE user_id = $1',
         [userId],
@@ -301,6 +319,8 @@ export function registerCommunity(
     }
   }
 
+  // A participant may affirm their own completed draft once. The WHERE clause
+  // binds ownership and draft state atomically; administrative verification is separate.
   app.post('/api/activities/:activityId/attest', async (request, reply) => {
     const user = request.user
     if (!user) return reply.code(401).send({ error: 'unauthorized' })
@@ -324,6 +344,8 @@ export function registerCommunity(
     })
   })
 
+  // The owner-only profile can include decrypted contact fields. Forum author
+  // cards and public feeds must not reuse this response.
   app.get('/api/profile', async request => {
     const user = request.user!
     return withUserContext(user.cognitoSub, user.displayName, async (client, id) => {
@@ -362,6 +384,8 @@ export function registerCommunity(
      [...(b.interests??[]),...(b.skills_offered??[])].some(value=>typeof value!=='string')||
      (b.contact_email??'').length>254||(b.contact_phone??'').length>40||(b.contact_website??'').length>2048)
     return reply.code(400).send({error:'invalid profile fields'})
+   // Save profile fields, explicit sharing choice and the private contact envelope
+   // in the same transaction. An absent sharing choice does not carry old consent forward.
    await withUserContext(u.cognitoSub,u.displayName,async(c,id)=>{
     if (b.display_name!==undefined) await c.query('UPDATE public.app_users SET display_name=$2,updated_at=now() WHERE id=$1',[id,b.display_name.trim()])
     const shared=b.forum_share===true

@@ -14,6 +14,9 @@ import { registerCommunity } from './community.js'
 import type { Pool } from 'pg'
 import { normalizeConferenceUrl, canManageAdmin, canReadAdminPortal, sanitizeLogUrl, validateMonth, validateTicketInput, certificationIssuanceEnabled, approvedCertificationSigner } from './security.js'
 
+// Compose the API for either the public ECS sidecar or the private admin host.
+// Tests supply fake token verification and storage/signing implementations; the
+// production defaults use the configured, scoped AWS clients.
 export async function buildApp(pool: Pool, verifyAccessToken: (authorization?: string) => Promise<{ sub: string }>, env: NodeJS.ProcessEnv, issueProof=signProof, recordingStorage:MeetingRecordingStorage|null=createMeetingRecordingStorage(env), profileMediaStorage:ProfileMediaStorage|null=createProfileMediaStorage(env)) {
 const app = Fastify({
   logger: {
@@ -28,6 +31,8 @@ const app = Fastify({
   trustProxy: false,
   bodyLimit: 1_048_576,
 })
+// Exact origins are an additional browser boundary, not authentication. The
+// old and new public hostnames are configured explicitly during domain migration.
 const allowedOrigins = (env.APP_ORIGINS ?? '').split(',').map(v => v.trim()).filter(Boolean)
 
 await app.register(helmet, { contentSecurityPolicy: false })
@@ -40,6 +45,8 @@ await app.register(cors, {
 })
 await app.register(rateLimit, { max: 120, timeWindow: '1 minute' })
 
+// Liveness tests only the process. Readiness probes the DB so a task that
+// cannot serve requests does not stay an eligible load-balancer target.
 app.get('/health/live', async () => ({ status: 'ok' }))
 app.get('/health/ready', async (_request, reply) => {
   try {
@@ -67,6 +74,8 @@ app.get('/api/me', async (request, reply) => {
 
 
 
+// Aggregate current decisions, not historical rows. Membership eligibility
+// uses the approved effective threshold, separate from verified service minutes.
 app.get('/api/admin/dashboard', async (request, reply) => {
   const user = request.user
   if (!user) return reply.code(401).send({ error: 'unauthorized' })
@@ -304,6 +313,8 @@ app.route({method:['GET','POST'],url:'/api/admin/certifications/:month/:particip
 
 
 /* Member-facing API. Every query runs with transaction-local RLS identity. */
+// Keep participant attestation and manager review separate. A new review is
+// appended; historical decisions remain available for accountability.
 app.post('/api/admin/activities/:activityId/verify',async(request,reply)=>{
  const u=request.user;if(!u)return reply.code(401).send({error:'unauthorized'})
  const {activityId}=request.params as {activityId:string},b=request.body as {outcome?:string;verified_minutes?:number|null;note?:string|null}
@@ -325,6 +336,8 @@ app.post('/api/admin/activities/:activityId/verify',async(request,reply)=>{
    [activityId,id,b.outcome,minutes,b.note??null]);return reply.code(201).send({verification:r.rows[0]})
  })
 })
+// Qualifying membership minutes require an explicit attributed ledger entry.
+// Do not derive eligibility from the volunteer activity editor.
 app.post('/api/admin/membership-ledger',async(request,reply)=>{
  const u=request.user;if(!u)return reply.code(401).send({error:'unauthorized'})
  const b=request.body as {user_id?:string;minutes?:number;reason?:string;source_activity_id?:string|null;policy_version_id?:string|null}
@@ -458,6 +471,8 @@ app.post('/api/admin/announcements',async(request,reply)=>{
 // Only separately prepared and published records are publicly visible.
 const archiveId=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const archiveFields='id,meeting_date,title,agenda,minutes,transcript,recording_url,is_test,state,published_at,updated_at'
+// The public meeting archive is a separately reviewed publication surface;
+// it never substitutes for the members-only operational meeting notes.
 app.get('/api/public/meeting-archive',async(request,reply)=>{
  const mode=archiveMode(env)
  if(mode===null)return reply.code(503).send({error:'Meeting archive is unavailable.'})
@@ -503,6 +518,8 @@ app.post('/api/admin/meeting-archive/:id/recording/upload',async(request,reply)=
   return signed
  })
 })
+// Confirm metadata and object version after the upload, before treating it as
+// a verified recording. A presigned upload grant is not proof of completed media.
 app.post('/api/admin/meeting-archive/:id/recording/complete',async(request,reply)=>{
  const {id}=request.params as {id:string},mode=archiveMode(env),u=request.user!
  if(mode===null||!recordingStorage)return reply.code(503).send({error:'Managed recording uploads are not configured.'})
@@ -546,6 +563,8 @@ app.get('/api/admin/meeting-archive/:id/recording',async(request,reply)=>{
   try{return await recordingStorage.download(r.rows[0])}catch{return reply.code(503).send({error:'Recording link unavailable.'})}
  })
 })
+// Issue a short-lived, version-specific download only for an eligible public
+// archive record. No browser receives permanent private bucket access.
 app.get('/api/public/meeting-archive/:id/recording',async(request,reply)=>{
  const {id}=request.params as {id:string},mode=archiveMode(env)
  if(mode===null||!recordingStorage)return reply.code(404).send({error:'not found'})
@@ -609,6 +628,8 @@ app.patch('/api/admin/meeting-archive/:id',async(request,reply)=>{
   return r.rows[0]?{meeting:r.rows[0]}:reply.code(409).send({error:'Archive not found or already published; retract before editing.'})
  })
 })
+// A draft/verified object is not automatically public. The manager must
+// deliberately publish the reviewed content.
 app.post('/api/admin/meeting-archive/:id/publish',async(request,reply)=>{
  const u=request.user!,mode=archiveMode(env),{id}=request.params as {id:string}
  if(mode===null)return reply.code(503).send({error:'Meeting archive is unavailable.'})
@@ -648,6 +669,8 @@ app.post('/api/admin/meeting-archive/:id/retract',async(request,reply)=>{
 
 // Published cash accounting, exact cents returned as decimal strings (no floating point).
 const financeFields='id,transaction_date::text,kind,amount_cents::text,category,source_label,description,is_test'
+// Public totals come only from published entries in the selected environment.
+// A draft/retracted row cannot contribute to either summary or itemized output.
 app.get('/api/public/finance',async(request,reply)=>{
  const mode=archiveMode(env)
  if(mode===null)return reply.code(503).send({error:'Financial records unavailable.'})
@@ -710,6 +733,8 @@ app.patch('/api/admin/finance/:id',async(request,reply)=>{
   return r.rows[0]?{entry:r.rows[0]}:reply.code(409).send({error:'Retract the published entry before editing.'})
  })
 })
+// Publishing a reviewed ledger entry is distinct from validation and writing
+// its draft; retraction later hides it without discarding the audit record.
 app.post('/api/admin/finance/:id/publish',async(request,reply)=>{
  const mode=archiveMode(env),u=request.user!,{id}=request.params as {id:string}
  if(mode===null)return reply.code(503).send({error:'Financial records unavailable.'})

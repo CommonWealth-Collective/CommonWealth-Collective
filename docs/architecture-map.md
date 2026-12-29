@@ -4,6 +4,63 @@
 
 The graphic in the [README](../README.md) is generated from [system-map.dot](diagrams/system-map.dot) with Graphviz: `dot -Tsvg docs/diagrams/system-map.dot -o docs/diagrams/system-map.svg`. The Mermaid diagrams below are editable directly in Markdown.
 
+## Deployed regional preview — request and trust boundaries
+
+The December 29, 2026 migration verified the canonical .org and legacy .website HTTPS hosts on the same isolated test runtime, preserving the existing regional Aurora, Cognito and private origin. This is the verified topology, not the proposed multi-region deployment or a current health report.
+
+```mermaid
+flowchart LR
+    visitor["Public browser<br/>.org / legacy .website"]:::person
+    edge["Route 53 + CloudFront<br/>TLS, no-index"]:::live
+    alb["Private ALB<br/>HTTPS VPC origin"]:::live
+    public["Fargate task<br/>Nginx + public API sidecar"]:::live
+    identity["Cognito<br/>SRP + TOTP, access JWT"]:::live
+    admin["Authorized operator<br/>private SSM tunnel"]:::person
+    console["Private EC2<br/>Nginx + admin API"]:::live
+    database[("Regional Aurora<br/>IAM + TLS + RLS")]:::live
+    media[("Separate private S3<br/>versioned test media")]:::live
+    visitor --> edge --> alb --> public
+    visitor -->|Authenticate| identity
+    public -->|Verified JWT, transaction-local identity| database
+    admin -->|Loopback HTTPS only| console
+    console -->|Verified JWT, role policy| database
+    console --> identity
+    public --> identity
+    public -->|Owner-authorized version grant| media
+    classDef person fill:#eeeae0,stroke:#675f52,color:#11110f,stroke-width:2px
+    classDef live fill:#ccefe8,stroke:#087f75,color:#12352f,stroke-width:2px
+```
+
+The public route set cannot reach the private administrative API; browser-supplied authorization and database transaction identity are distinct boundaries. The local private admin tunnel, shared test identity pool and regional test database have not been replaced by the canonical domain migration.
+
+## Canonical mail forwarding — verified v7 flow
+
+The .org receipt-rule path archives original content privately before attempting delivery. The December 29 integration test confirmed two SES deliveries after the v7 correction; this is not a guarantee of future inbox placement. The legacy receipt rule and archive remain separate. See the [mail forwarding runbook](../infra/aws/mail-forwarding/README.md) for exact constraints, retry behavior, safety notices and deployment evidence.
+
+```mermaid
+flowchart TD
+    sender["SMTP sender<br/>.org envelope recipient"]:::person
+    receipt["SES receipt rule<br/>TLS + spam/virus scan"]:::live
+    original[("Private versioned S3<br/>original RFC822 bytes")]:::live
+    ingest["Metadata-only ingest Lambda<br/>actual envelope recipients"]:::live
+    fifo["Encrypted SQS FIFO<br/>single worker group"]:::live
+    worker["Worker<br/>bounded preview + exact original.eml"]:::live
+    outbound["SESv2 Simple<br/>fixed sender and fixed authorized inbox"]:::live
+    accepted[("DynamoDB<br/>post-acceptance marker")]:::live
+    metrics["Delivery / bounce / delay metrics"]:::live
+    dlq["Encrypted DLQ + alarms"]:::warn
+    sender --> receipt --> original
+    receipt --> ingest --> fifo --> worker
+    original -->|Exact archived object| worker
+    worker --> outbound --> accepted
+    outbound --> metrics
+    fifo -.->|retry exhausted| dlq
+    worker -.->|failure returns batch retry| fifo
+    classDef person fill:#eeeae0,stroke:#675f52,color:#11110f,stroke-width:2px
+    classDef live fill:#ccefe8,stroke:#087f75,color:#12352f,stroke-width:2px
+    classDef warn fill:#fff0c7,stroke:#b16d13,color:#4a3011,stroke-width:2px
+```
+
 ## Regional outstations — intended production topology
 
 There is one database writer, not three independent sources of truth. Regional applications run behind regional ALBs and WAF; private administration stays on a dedicated EC2 host in the primary region. Global replication is asynchronous; a regional failover requires an authorized database promotion and a tested application recovery procedure.
@@ -159,7 +216,8 @@ flowchart TD
 | [infra/aws/application-test/](../infra/aws/application-test/) | Test image build, test network/runtime and release/smoke gates |
 | [infra/aws/aurora-test/](../infra/aws/aurora-test/) | Isolated Aurora test cluster |
 | [infra/aws/backup/](../infra/aws/backup/) | Native snapshot plan, independent archive bucket, scheduled private logical-dump worker; deployment pending |
-| [infra/aws/audit/](../infra/aws/audit/) | Shared control-plane and DNS audit infrastructure |
+| [infra/aws/audit/](../infra/aws/audit/) | Shared control-plane audit and independent canonical DNS log destination |
+| [infra/aws/mail-forwarding/](../infra/aws/mail-forwarding/) | Isolated canonical catch-all, exact archive, FIFO retry and fixed-recipient delivery |
 | [infra/aws/network/](../infra/aws/network/) | Production regional VPC, subnet, route, security-group and endpoint foundation |
 | [infra/aws/aurora-global/](../infra/aws/aurora-global/) | Aurora Global Database, Cognito and regional workload IAM |
 | [infra/aws/compute/](../infra/aws/compute/) | Regional ECS/ECR foundation; production services and autoscaling still need wiring |

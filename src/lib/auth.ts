@@ -98,6 +98,8 @@ export function signIn(pool: CognitoUserPool, email: string, password: string) {
     }
   }
 
+  // Password success alone cannot unlock the public workspace. Only a TOTP
+  // challenge or enrollment followed by verification returns a session.
   return new Promise<Challenge>((resolve, reject) => {
     function unsupported() {
       user.signOut()
