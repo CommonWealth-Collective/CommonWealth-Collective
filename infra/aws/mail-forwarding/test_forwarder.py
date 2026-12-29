@@ -155,11 +155,69 @@ class TestWorker(unittest.TestCase):
         event={"Records":[{"eventSource":"aws:sqs","messageId":"q-id","attributes":{"MessageGroupId":worker.GROUP},"body":json.dumps(ITEM)}]}
         with patch("builtins.print") as p:
             worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper)
-            p.assert_called_once_with("forward_failed stage=ses_send exception=ClientError aws_code=AccessDeniedException")
+            p.assert_called_once_with("forward_failed stage=ses_send exception=ClientError aws_code=AccessDeniedException iam_action=unknown iam_resource=unknown iam_reason=unknown")
         self.ses.send_email.side_effect=ClientError("attacker@example.net private\ntext")
         with patch("builtins.print") as p:
             worker.process_batch(event,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper)
             p.assert_called_once_with("forward_failed stage=ses_send exception=ClientError aws_code=UnknownAwsCode")
+    def test_access_denied_resource_categories(self):
+        arn_prefix=worker.SES_ARN_PREFIX
+        for target,category in (
+            ("identity/"+worker.DOMAIN,"verified_domain"),
+            ("identity/"+worker.FROM,"fixed_sender"),
+            ("identity/"+worker.TO,"fixed_recipient"),
+            ("configuration-set/cfg","exact_configuration_set"),
+            ("identity/private-person@example.net","other_identity"),
+            ("configuration-set/not-cfg","unknown"),
+            ("template/private-sensitive-template","unknown"),
+        ):
+            with self.subTest(category=category):
+                message=("User: arn:aws:sts::915361877680:assumed-role/private-role/private-session "
+                    "is not authorized to perform: ses:SendEmail on resource: "+arn_prefix+target+
+                    " because no identity-based policy allows the ses:SendEmail action")
+                self.assertEqual(worker.classify_iam_denial(message,"cfg"),("SendEmail",category,"no_identity_policy"))
+                class ClientError(Exception):
+                    def __init__(self):
+                        super().__init__("raw private error")
+                        self.response={"Error":{"Code":"AccessDeniedException","Message":message}}
+                failure=worker.ForwardFailure("ses_send",ClientError(),"cfg")
+                self.assertEqual(failure.diagnostic(),"forward_failed stage=ses_send exception=ClientError aws_code=AccessDeniedException iam_action=SendEmail iam_resource="+category+" iam_reason=no_identity_policy")
+                self.assertNotIn(target,failure.diagnostic())
+                self.assertNotIn("private-role",failure.diagnostic())
+    def test_access_denied_raw_and_reason(self):
+        message=("User: arn:aws:sts::915361877680:assumed-role/private-role/private-session "
+            "is not authorized to perform: ses:SendRawEmail on resource: "+worker.SES_ARN_PREFIX+"identity/"+worker.FROM+
+            " with an explicit deny in a service control policy: arn:aws:organizations::123456789012:policy/private")
+        self.assertEqual(worker.classify_iam_denial(message,"cfg"),("SendRawEmail","fixed_sender","explicit_deny"))
+    def test_access_denied_multiline_and_boundary(self):
+        message=("User arn:aws:sts::915361877680:assumed-role/private-role/private-session "
+            "is not authorized to perform ses:SendEmail\n on resource "+worker.SES_ARN_PREFIX+"identity/"+worker.DOMAIN+
+            "\n with an explicit deny in a permissions boundary: arn:aws:iam::915361877680:policy/private")
+        self.assertEqual(worker.classify_iam_denial(message,"cfg"),("SendEmail","verified_domain","explicit_deny"))
+    def test_access_denied_unknown_or_malicious_text(self):
+        target=worker.SES_ARN_PREFIX+"identity/"+worker.TO
+        messages=[
+            "sender@example.com secret raw text on resource: "+target,
+            "User: malicious\nis not authorized to perform: ses:SendEmail on resource: "+target,
+            "User: secret is not authorized to perform: ses:SendEmail on resource: "+target+"\tsecret",
+            "User: secret is not authorized to perform: ses:SendEmail on resource: "+target+"\x7fsecret",
+            "A"*8193,
+            None,
+        ]
+        for m in messages:
+            with self.subTest(m=str(m)[:15]):
+                self.assertEqual(worker.classify_iam_denial(m,"cfg"),("unknown","unknown","unknown"))
+        self.assertEqual(worker.classify_iam_denial(
+            "User: arn:aws:sts::915361877680:assumed-role/private/session is not authorized to perform: ses:SendBulkEmail on resource: "+target,
+            "cfg"),("unknown","fixed_recipient","unknown"))
+        class ClientError(Exception):
+            def __init__(self):
+                super().__init__("client error contains sender@example.com")
+                self.response={"Error":{"Code":"AccessDeniedException","Message":"raw attacker secret @example.com\n"+target}}
+        failure=worker.ForwardFailure("ses_send",ClientError(),"cfg")
+        self.assertEqual(failure.diagnostic(),"forward_failed stage=ses_send exception=ClientError aws_code=AccessDeniedException iam_action=unknown iam_resource=unknown iam_reason=unknown")
+        self.assertNotIn("example.com", failure.diagnostic())
+        self.assertNotIn("arn:", failure.diagnostic())
     def test_archive_get_diagnostic(self):
         self.s3.get_object.side_effect=RuntimeError("private")
         with self.assertRaises(worker.ForwardFailure) as error: self.process()

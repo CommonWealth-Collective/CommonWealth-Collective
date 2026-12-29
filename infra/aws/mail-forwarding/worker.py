@@ -199,17 +199,68 @@ AWS_ERROR_CODES = frozenset({
     "TransactionConflictException", "RequestLimitExceeded", "KMSAccessDeniedException", "KMSDisabledException",
     "KMSInvalidStateException", "KMSNotFoundException", "KMSOptInRequired", "KMSThrottlingException",
 })
+# Parse only the bounded, structured AWS IAM denial sentence. Neither captures nor
+# errors are returned verbatim: every displayed value is a constant enum.
+SES_ARN_PREFIX = "arn:aws:ses:us-west-2:915361877680:"
+IAM_DENIAL = re.compile(
+    r"\AUser:?[ \t]+arn:aws(?:-[a-z0-9-]+)?:(?:iam|sts)::[0-9]{12}:[^\s]{1,1024}"
+    r"[ \t\r\n]+is not authorized to perform:?[ \t\r\n]+([A-Za-z0-9:_-]{1,100})"
+    r"(?:[ \t\r\n]+on resource:?[ \t\r\n]+([^\s]{1,1024}))?(?=\s|\Z)"
+)
+SAFE_CONFIGURATION = re.compile(r"[A-Za-z0-9_-]{1,64}\Z")
+OTHER_SES_IDENTITY = re.compile(r"arn:aws(?:-[a-z0-9-]+)?:ses:[a-z0-9-]+:[0-9]{12}:identity/[^\s]+\Z")
+def classify_iam_denial(message, configuration=None):
+    action, resource, reason = "unknown", "unknown", "unknown"
+    if not isinstance(message, str):
+        return action, resource, reason
+    # Never process unbounded text or non-whitespace control characters.
+    # AWS IAM examples can contain line breaks between the action and resource.
+    if len(message) > 8192 or any((ord(c) < 32 and c not in "\t\r\n") or ord(c) == 127 for c in message):
+        return action, resource, reason
+    match = IAM_DENIAL.match(message)
+    if not match:
+        return action, resource, reason
+    action = {"ses:SendEmail":"SendEmail", "ses:SendRawEmail":"SendRawEmail"}.get(match.group(1),"unknown")
+    arn = match.group(2)
+    known = {
+        SES_ARN_PREFIX+"identity/"+DOMAIN: "verified_domain",
+        SES_ARN_PREFIX+"identity/"+FROM: "fixed_sender",
+        SES_ARN_PREFIX+"identity/"+TO: "fixed_recipient",
+    }
+    if isinstance(configuration,str) and SAFE_CONFIGURATION.fullmatch(configuration):
+        known[SES_ARN_PREFIX+"configuration-set/"+configuration]="exact_configuration_set"
+    if arn in known:
+        resource = known[arn]
+    elif arn and OTHER_SES_IDENTITY.fullmatch(arn):
+        resource = "other_identity"
+    tail = " ".join(message[match.end():].split())
+    # AWS IAM documents these specific denial reasons. Avoid guessing when absent.
+    if re.search(r"\bwith an explicit deny in (?:an?|the) (?:identity-based policy|resource-based policy|service control policy|resource control policy|VPC endpoint policy|permissions boundary|session policy|role trust policy)\b",tail):
+        reason = "explicit_deny"
+    elif re.search(r"\bbecause no identity-based policy allows the ses:(?:SendEmail|SendRawEmail) action\b",tail):
+        reason = "no_identity_policy"
+    return action, resource, reason
+
 class ForwardFailure(RuntimeError):
-    def __init__(self, stage, error):
+    def __init__(self, stage, error, configuration=None):
         self.stage = stage if stage in STAGES else "unknown"
         name = type(error).__name__
         self.error_class = name if SAFE_CLASS.fullmatch(name) else "UnknownError"
         response = getattr(error, "response", None)
         code = response.get("Error", {}).get("Code") if isinstance(response, dict) and isinstance(response.get("Error"), dict) else None
         self.aws_code = code if isinstance(code, str) and code in AWS_ERROR_CODES else ("UnknownAwsCode" if code is not None else "none")
+        self.iam = None
+        if self.stage == "ses_send" and self.aws_code in {"AccessDenied","AccessDeniedException","UnauthorizedOperation"}:
+            # The original message is inspected in memory only. Do not retain it.
+            message = response["Error"].get("Message")
+            self.iam = classify_iam_denial(message, configuration)
         super().__init__("forwarding failed")
     def diagnostic(self):
-        return f"forward_failed stage={self.stage} exception={self.error_class} aws_code={self.aws_code}"
+        result = f"forward_failed stage={self.stage} exception={self.error_class} aws_code={self.aws_code}"
+        if self.iam is not None:
+            action, resource, reason = self.iam
+            result += f" iam_action={action} iam_resource={resource} iam_reason={reason}"
+        return result
 
 def process(item, s3, ses, table, bucket, region, configuration, sleeper=time.sleep):
     stage = "metadata_validation"
@@ -256,7 +307,7 @@ def process(item, s3, ses, table, bucket, region, configuration, sleeper=time.sl
         save_record(table, mid, kind, result["MessageId"])
         return kind
     except Exception as error:
-        raise ForwardFailure(stage, error) from None
+        raise ForwardFailure(stage, error, configuration) from None
 
 class BoundTable:
     def __init__(self, client, table_name):
