@@ -5,7 +5,7 @@ from unittest.mock import patch
 from observe_public_transport import (http3, pq_hybrid, quic_handshake,
                                       alpn_probe, npn_probe, session_id_resumption)
 
-HOST = "commonwealthcollective.website"
+HOST = "commonwealthcollective.org"
 KEM = "X25519MLKEM768 @ default"
 HYBRID_PROOF = ("Protocol version: TLSv1.3\nVerification: OK\n"
                 "Negotiated TLS1.3 group: X25519MLKEM768\n")

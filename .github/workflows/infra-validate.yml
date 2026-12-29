@@ -80,6 +80,8 @@ jobs:
         run: |
           cfn-lint --regions us-east-1 --template infra/aws/audit/template.json
           cfn-guard validate --rules infra/aws/audit/security.guard --data infra/aws/audit/template.json --show-summary all
+          cfn-lint --regions us-east-1 --template infra/aws/audit/canonical-dns-logs.json
+          cfn-guard validate --rules infra/aws/audit/security.guard --data infra/aws/audit/canonical-dns-logs.json --show-summary all
           python -m unittest discover -s infra/aws/audit -v
       - name: Validate independent backup infrastructure
         run: |

@@ -43,4 +43,4 @@ Coordinator recording receipt (not an independent identity verification): ______
 
 Recorded adopted version and date: __________________
 
-**Privacy:** Use the approved private enrollment channel; do not submit to GitHub, public website, or the test environment. Report non-urgent concerns privately through the coordinator or contact admin@commonwealthcollective.website for the appropriate channel. For an emergency, contact emergency services.
+**Privacy:** Use the approved private enrollment channel; do not submit to GitHub, public website, or the test environment. Report non-urgent concerns privately through the coordinator or contact admin@commonwealthcollective.org for the appropriate channel. For an emergency, contact emergency services.

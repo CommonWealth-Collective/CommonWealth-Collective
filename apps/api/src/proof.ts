@@ -11,7 +11,7 @@ export async function signProof(row:Parameters<typeof certificateDocument>[0] & 
     throw Error('Immutable certificate key ARN required')
   const pub=await client.send(new GetPublicKeyCommand({KeyId:key}))
   if(pub.KeySpec!=='ML_DSA_87'||pub.KeyId!==key)throw Error('ML-DSA-87 key required')
-  const url='https://commonwealthcollective.website/api/public/certificates/'+row.id
+  const url='https://commonwealthcollective.org/api/public/certificates/'+row.id
   const qr=await QRCode.toDataURL(url)
   // Fixed field order and integer units. Sign the exact UTF-8 bytes, including the print layout.
   const claims=JSON.stringify(['cw-v1',row.id,new Date(row.issued_at).toISOString(),month,row.total_minutes,

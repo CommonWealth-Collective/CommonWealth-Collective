@@ -33,3 +33,12 @@ References:
 - https://docs.aws.amazon.com/awscloudtrail/latest/userguide/create-kms-key-policy-for-cloudtrail.html
 - https://docs.aws.amazon.com/awscloudtrail/latest/userguide/create-s3-bucket-policy-for-cloudtrail.html
 - https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/query-logs.html
+
+## Canonical .org DNS logging
+
+Use the separate `canonical-dns-logs.json` template only if an equivalent encrypted canonical-zone group and scoped delivery policy do not already exist. It uses a dedicated retained rotating KMS key, separate 30-day log group, and exact zone/account delivery conditions. Existing audit KMS grants, including any additional live Control Tower or Config delivery policies, are untouched. Never update the original audit stack just to add .org DNS logs. Deploy in us-east-1 using the correct existing `CanonicalHostedZoneId`, and attach query logging separately after change-set review.
+
+```sh
+cfn-lint --regions us-east-1 --template infra/aws/audit/canonical-dns-logs.json
+cfn-guard validate --rules infra/aws/audit/security.guard --data infra/aws/audit/canonical-dns-logs.json
+```

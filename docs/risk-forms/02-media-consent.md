@@ -38,4 +38,4 @@ Date: _______________    Consent record reference: _______________
 
 Coordinator receipt / approved scope: __________________________
 
-**Privacy:** Keep completed forms private. Contact admin@commonwealthcollective.website for an approved privacy channel.
+**Privacy:** Keep completed forms private. Contact admin@commonwealthcollective.org for an approved privacy channel.

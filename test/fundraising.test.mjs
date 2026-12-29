@@ -23,5 +23,5 @@ test('fundraising and donate alias are same-origin and only official pledge cont
   assert.equal(pagePaths.fundraising,'/fundraising')
   assert.equal(pageForPath('/fundraising'),'fundraising')
   assert.equal(pageForPath('/donate'),'fundraising')
-  assert.match(pledgeLink,/^mailto:admin@commonwealthcollective\.website\?subject=/)
+  assert.match(pledgeLink,/^mailto:admin@commonwealthcollective\.org\?subject=/)
 })

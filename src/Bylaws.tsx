@@ -15,8 +15,8 @@ export function Bylaws() {
       const [heading,...body]=section.split('\n')
       return <details className="legal-section compact-legal" key={heading}>
         <summary><h2>{heading.replace(/^## /,'')}</h2></summary>
-        <div>{paragraphs(body.join('\n')).map((text,i)=><p key={i}>{text.includes('admin@commonwealthcollective.website')?<>
-          {text.split('admin@commonwealthcollective.website')[0]}<a href="mailto:admin@commonwealthcollective.website">admin@commonwealthcollective.website</a>{text.split('admin@commonwealthcollective.website')[1]}
+        <div>{paragraphs(body.join('\n')).map((text,i)=><p key={i}>{text.includes('admin@commonwealthcollective.org')?<>
+          {text.split('admin@commonwealthcollective.org')[0]}<a href="mailto:admin@commonwealthcollective.org">admin@commonwealthcollective.org</a>{text.split('admin@commonwealthcollective.org')[1]}
         </>:text}</p>)}</div>
       </details>
     })}

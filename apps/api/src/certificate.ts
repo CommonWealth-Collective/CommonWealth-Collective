@@ -48,7 +48,7 @@ ${row.activity_snapshot?ledgerMarkup(row.activity_snapshot):''}
 <img alt="Signature of the executive director" src="data:image/png;base64,${image}">
 <strong>${escape(row.signer_name)}</strong><br>${escape(row.signer_title)}
 <footer>Issued ${new Date(row.issued_at).toISOString().slice(0,10)} · Record ${escape(row.id)}<br>
-Public officials may verify this record with CK Cameron at ck@commonwealthcollective.website or +1 (213) 875-1186.</footer></main></html>`
+Public officials may verify this record with CK Cameron at ck@commonwealthcollective.org or +1 (213) 875-1186.</footer></main></html>`
 }
 
 // Unsigned, non-verifiable demonstration: never embed the actual signature, a

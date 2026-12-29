@@ -12,9 +12,9 @@ import tempfile
 import urllib.error
 import urllib.request
 
-HOSTS = ("commonwealthcollective.website",
-         "www.commonwealthcollective.website",
-         "preview.commonwealthcollective.website")
+HOSTS = ("commonwealthcollective.org",
+         "www.commonwealthcollective.org",
+         "preview.commonwealthcollective.org")
 
 
 def run(args, data=b"", timeout=20):

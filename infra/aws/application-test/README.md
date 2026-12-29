@@ -50,8 +50,8 @@ The regional template starts two tasks with AZ rebalancing. CPU (60%) and
 memory (70%) target tracking scale the service between two and six tasks.
 One NAT gateway remains a regional test dependency.
 
-Delegate `commonwealthcollective.website` at the registrar first. Pass the same public zone ID as `OriginZoneId` and `PreviewHostedZoneId` when using a custom preview. Use
-`origin.commonwealthcollective.website` for OriginHostname. The stack
+For a new environment, delegate `commonwealthcollective.org` at the registrar first. For the existing runtime, follow the [dual-domain migration runbook](../../../docs/domain-migration.md); retain the existing legacy preview/origin names and zone IDs while enabling dual-viewer mode. Pass the same public zone ID as `OriginZoneId` and `PreviewHostedZoneId` when using a custom preview. Use
+`origin.commonwealthcollective.org` for OriginHostname. The stack
 requests a regional DNS-validated ACM certificate for the internal ALB and
 creates the matching alias. The public DNS alias resolves to private addresses.
 Keep the us-east-1 viewer certificate separate. CloudFront requires HTTPS to
@@ -83,8 +83,8 @@ private-origin security group after creation. Do not expose admin endpoints.
 ## Temporary DNS preview
 
 The optional `PreviewHostname` can only be the approved delegated
-`preview.commonwealthcollective.website` hostname. Use the existing public zone for
-`commonwealthcollective.website` and validate a non-exportable ACM certificate in us-east-1. Supply the **issued**
+`preview.commonwealthcollective.org` hostname. Use the existing public zone for
+`commonwealthcollective.org` and validate a non-exportable ACM certificate in us-east-1. Supply the **issued**
 certificate ARN and delegated hosted-zone ID along with the exact hostname
 on a reviewed update change set. Do not point the hostname at the
 distribution before the certificate is deployed. The conditional A and AAAA

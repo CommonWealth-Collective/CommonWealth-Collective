@@ -64,6 +64,7 @@
       "Default": "",
       "AllowedValues": [
         "",
+        "preview.commonwealthcollective.org",
         "preview.commonwealthcollective.website"
       ],
       "Description": "Optional delegated temporary preview hostname, never the production domain."
@@ -91,8 +92,10 @@
     "OriginHostname": {
       "Type": "String",
       "AllowedValues": [
+        "origin.commonwealthcollective.org",
         "origin.commonwealthcollective.website"
-      ]
+      ],
+      "Description": "Private origin hostname; retain existing legacy origin/zone during viewer-domain migration to avoid replacing the ALB certificate."
     },
     "ContactKeyArn": {
       "Type": "String",
@@ -130,6 +133,15 @@
       "Type": "String",
       "Default": "",
       "AllowedPattern": "^$|^arn:aws:kms:us-west-2:[0-9]{12}:key/[a-f0-9-]{36}$"
+    },
+    "DualViewerDomains": {
+      "Type": "String",
+      "Default": "false",
+      "AllowedValues": [
+        "true",
+        "false"
+      ],
+      "Description": "Require issued us-east-1 ACM viewer certificate covering all six .org and legacy .website hosts. Route apex, www and new preview aliases in their respective existing zones separately; never replace the legacy origin certificate."
     }
   },
   "Resources": {
@@ -722,11 +734,24 @@
           "Aliases": {
             "Fn::If": [
               "CustomPreview",
-              [
-                {
-                  "Ref": "PreviewHostname"
-                }
-              ],
+              {
+                "Fn::If": [
+                  "DualViewerDomainsEnabled",
+                  [
+                    "commonwealthcollective.org",
+                    "www.commonwealthcollective.org",
+                    "preview.commonwealthcollective.org",
+                    "commonwealthcollective.website",
+                    "www.commonwealthcollective.website",
+                    "preview.commonwealthcollective.website"
+                  ],
+                  [
+                    {
+                      "Ref": "PreviewHostname"
+                    }
+                  ]
+                ]
+              },
               {
                 "Ref": "AWS::NoValue"
               }
@@ -800,7 +825,7 @@
       "Metadata": {
         "com.aws.cloudformation.Context": {
           "why": "HTTPS preview URL using default CloudFront hostname",
-          "must": "No cached authorized responses; no DNS or production volunteer use"
+          "must": "Retain the existing origin and viewer aliases when entering dual-domain mode. Issued ACM certificate must cover every alias; authorization forwarding, HTTPS-only API paths and disabled cache remain unchanged."
         }
       },
       "DependsOn": [
@@ -1102,7 +1127,15 @@
                   "Fn::If": [
                     "CustomPreview",
                     {
-                      "Fn::Sub": "https://${PreviewHostname},https://${Distribution.DomainName}"
+                      "Fn::If": [
+                        "DualViewerDomainsEnabled",
+                        {
+                          "Fn::Sub": "https://commonwealthcollective.org,https://www.commonwealthcollective.org,https://preview.commonwealthcollective.org,https://commonwealthcollective.website,https://www.commonwealthcollective.website,https://preview.commonwealthcollective.website,https://${Distribution.DomainName}"
+                        },
+                        {
+                          "Fn::Sub": "https://${PreviewHostname},https://${Distribution.DomainName}"
+                        }
+                      ]
                     },
                     {
                       "Fn::Sub": "https://${Distribution.DomainName}"
@@ -1112,7 +1145,7 @@
               },
               {
                 "Name": "SITE_ADMIN_EMAIL",
-                "Value": "admin@commonwealthcollective.website"
+                "Value": "admin@commonwealthcollective.org"
               },
               {
                 "Name": "CONTACT_KEY_ARN",
@@ -1562,7 +1595,7 @@
               }
             ]
           },
-          "AssertDescription": "Supply the public Route 53 zone ID for commonwealthcollective.website."
+          "AssertDescription": "Supply the delegated Route 53 zone ID matching the preview hostname."
         }
       ]
     },
@@ -1704,6 +1737,29 @@
           "AssertDescription": "Configure both profile media bucket and KMS key, or neither."
         }
       ]
+    },
+    "DualViewerDomainsRequirements": {
+      "RuleCondition": {
+        "Fn::Equals": [
+          {
+            "Ref": "DualViewerDomains"
+          },
+          "true"
+        ]
+      },
+      "Assertions": [
+        {
+          "Assert": {
+            "Fn::Equals": [
+              {
+                "Ref": "PreviewHostname"
+              },
+              "preview.commonwealthcollective.website"
+            ]
+          },
+          "AssertDescription": "Retain the legacy preview hostname and zone ID in dual-viewer mode to avoid deleting or replacing the existing DNS resources."
+        }
+      ]
     }
   },
   "Conditions": {
@@ -1729,6 +1785,14 @@
             ""
           ]
         }
+      ]
+    },
+    "DualViewerDomainsEnabled": {
+      "Fn::Equals": [
+        {
+          "Ref": "DualViewerDomains"
+        },
+        "true"
       ]
     }
   }

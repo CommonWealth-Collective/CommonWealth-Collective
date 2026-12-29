@@ -23,7 +23,9 @@ class ProfileMediaInfrastructure(unittest.TestCase):
         self.assertEqual(cors["AllowedOrigins"], {"Ref":"PreviewOrigins"})
         self.assertEqual(T["Parameters"]["PreviewOrigins"]["Type"], "CommaDelimitedList")
         self.assertNotIn("*", cors["AllowedMethods"] + cors["AllowedHeaders"])
-        self.assertRegex("https://commonwealthcollective.website", T["Parameters"]["PreviewOrigins"]["AllowedPattern"])
+        for domain in ("commonwealthcollective.org", "commonwealthcollective.website"):
+            for prefix in ("", "www.", "preview."):
+                self.assertRegex("https://"+prefix+domain, T["Parameters"]["PreviewOrigins"]["AllowedPattern"])
         self.assertNotRegex("https://*.example.com", T["Parameters"]["PreviewOrigins"]["AllowedPattern"])
         for name in ("ArchiveBucket", "ArchiveKey", "ArchiveBucketPolicy"):
             self.assertEqual(R[name]["DeletionPolicy"], "Retain")
