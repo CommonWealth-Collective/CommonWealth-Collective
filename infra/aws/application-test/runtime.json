@@ -145,6 +145,16 @@
     }
   },
   "Resources": {
+    "RepositoryShortcut": {
+      "Type": "AWS::CloudFront::Function",
+      "Properties": {
+        "Name": {"Fn::Sub":"${AWS::StackName}-repo-redirect"},
+        "AutoPublish": true,
+        "FunctionConfig": {"Comment":"Public repository shortcut","Runtime":"cloudfront-js-2.0"},
+        "FunctionCode": "function handler(event) {\n  var r = event.request, host = (r.headers.host || {value:\"\"}).value.toLowerCase();\n  if (host !== \"commonwealthcollective.org\" && host !== \"www.commonwealthcollective.org\") return r;\n  if (r.method !== \"GET\" && r.method !== \"HEAD\") return r;\n  if (r.uri !== \"/repo\" && r.uri !== \"/repo/\") return r;\n  return {statusCode: 302, headers: {\n    location: {value: \"https://github.com/CommonWealth-Collective/CommonWealth-Collective\"},\n    \"cache-control\": {value: \"no-store\"},\n    \"strict-transport-security\": {value: \"max-age=31536000; includeSubDomains; preload\"},\n    \"x-robots-tag\": {value: \"noindex, nofollow\"}\n  }};\n}"
+      },
+      "Metadata": {"com.aws.cloudformation.Context":{"why":"Edge-only public repository shortcut.","must":"Only .org apex/www GET/HEAD /repo[/]; fixed HTTPS destination; discard query."}}
+    },
     "Gateway": {
       "Type": "AWS::EC2::InternetGateway",
       "Properties": {},
@@ -692,6 +702,7 @@
             }
           ],
           "DefaultCacheBehavior": {
+            "FunctionAssociations": [{"EventType":"viewer-request","FunctionARN":{"Fn::GetAtt":["RepositoryShortcut","FunctionARN"]}}],
             "TargetOriginId": "private-origin",
             "ViewerProtocolPolicy": "redirect-to-https",
             "AllowedMethods": [

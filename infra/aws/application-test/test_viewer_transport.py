@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import unittest
+import subprocess
 
 TEMPLATE = Path(__file__).with_name("runtime.json")
 
@@ -42,6 +43,43 @@ class ViewerTransportTests(unittest.TestCase):
                       policy["CustomHeadersConfig"]["Items"])
         self.assertEqual(self.config["DefaultCacheBehavior"]["ResponseHeadersPolicyId"],
                          {"Ref": "NoIndex"})
+
+    def test_repo_shortcut_is_exact_and_viewer_request_only(self):
+        association = {"EventType": "viewer-request",
+                       "FunctionARN": {"Fn::GetAtt": ["RepositoryShortcut", "FunctionARN"]}}
+        self.assertEqual(self.config["DefaultCacheBehavior"]["FunctionAssociations"], [association])
+        self.assertFalse(any(b.get("FunctionAssociations") for b in self.config["CacheBehaviors"]))
+        function = self.resources["RepositoryShortcut"]["Properties"]
+        self.assertTrue(function["AutoPublish"])
+        self.assertEqual(function["FunctionConfig"]["Runtime"], "cloudfront-js-2.0")
+        # Execute the actual inline CloudFront code against the full route/method matrix.
+        script = function["FunctionCode"] + r"""
+const assert = require("node:assert/strict");
+for (const host of ["commonwealthcollective.org", "www.commonwealthcollective.org",
+                    "COMMONWEALTHCOLLECTIVE.ORG", "preview.commonwealthcollective.org",
+                    "commonwealthcollective.website", "commonwealthcollective.org.evil"]) {
+  for (const method of ["GET", "HEAD", "POST"]) {
+    for (const uri of ["/repo", "/repo/", "/repo/child", "/api", "/", "/healthz"]) {
+      const request = {headers: {host: {value: host}}, method, uri,
+        querystring: {next: {value: "https://invalid.example/"}}};
+      const response = handler({request});
+      if (["commonwealthcollective.org", "www.commonwealthcollective.org"].includes(host.toLowerCase())
+          && method !== "POST" && ["/repo", "/repo/"].includes(uri)) {
+        assert.equal(response.statusCode, 302);
+        assert.equal(response.headers.location.value,
+          "https://github.com/CommonWealth-Collective/CommonWealth-Collective");
+        assert.equal(response.headers["cache-control"].value, "no-store");
+        assert.equal(response.headers["strict-transport-security"].value,
+          "max-age=31536000; includeSubDomains; preload");
+        assert.equal(response.headers["x-robots-tag"].value, "noindex, nofollow");
+      } else {
+        assert.equal(response, request);
+      }
+    }
+  }
+}
+"""
+        subprocess.run(["node", "-e", script], check=True)
 
 if __name__ == "__main__":
     unittest.main()
