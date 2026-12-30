@@ -43,13 +43,17 @@ Permit and license reference(s), applicable health/food authority: _____________
 
 Venue, accessibility, crowd/egress and safety approval: ____________________
 
+Physical, sensory, cognitive, communication and digital access assessment, reasonable accommodations/auxiliary aids, effective alternatives, and private accommodation contact: ____________________
+
+Host and participant shall cooperate to provide legally required reasonable modifications and effective communication; address reported barriers promptly through management or an unimplicated handler without unnecessary medical disclosure or retaliation. Seek effective lawful alternatives where a particular measure cannot lawfully be provided.
+
 Event recording notice, stated purposes/channels, designated areas/times, accessible no-recording option, contact and specific permissions where required (or no recording): ____________________
 
 Event recording must follow the adopted media policy: conspicuous notice and genuine optional participation only for legally sufficient incidental nonconfidential documentation; obtain separate affirmative permissions for individualized, confidential, sensitive, minor or promotional uses where required. No blanket recording consent arises from this agreement.
 
 ## 5. Incident and termination
 
-Stop unsafe work immediately; seek emergency services as needed; notify the event coordinator promptly and submit a private factual incident report within the required timeline. Both parties may suspend or terminate an activity if a required permit, approval, safety condition or coverage is missing; material changes require renewed approval. Both parties prohibit discrimination, harassment and retaliation, provide safe and accessible reporting, and route confidential incident records to the Secretary or unimplicated alternate through the approved secure channel. Activity suspension does not itself affect statutory membership or director rights. Other terms and financial obligations, if any, must be recorded separately and authorized before execution.
+Stop unsafe work immediately; seek emergency services as needed; notify the event coordinator promptly and submit a private factual incident report within the required timeline. Both parties may suspend or terminate an activity if a required permit, approval, safety condition or coverage is missing; material changes require renewed approval. Both parties prohibit discrimination, harassment and retaliation, provide safe and accessible reporting, and route confidential incident records to the Secretary or unimplicated alternate through the approved secure channel. Authorized hosts or venue officials shall ask a participant to leave immediately for observed or reliably reported serious violence, harassment, abuse or intentional nonconsensual touching (including animal contact contrary to welfare or handler permission), using lawful de-escalation and emergency assistance where needed, never vigilante force. Accidental contact, necessary lawful emergency assistance and authorized humane handling are not themselves misconduct. Event removal or activity suspension does not itself affect statutory membership or director rights; preserve lawful governance participation and arrange confidential independent follow-up. Other terms and financial obligations, if any, must be recorded separately and authorized before execution.
 
 ## Signatures (blank draft)
 

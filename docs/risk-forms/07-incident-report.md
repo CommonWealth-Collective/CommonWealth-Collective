@@ -5,7 +5,7 @@ Counsel and broker review required. Adopted version: __________ Effective: _____
 
 **RESTRICTED.** This blank template is for future private reports; never submit completed reports to a public repository, test site, forum, meeting archive or ordinary email. Obtain approved secure submission instructions through the coordinator. The Secretary is records custodian; the board appoints an unimplicated alternate if the Secretary is implicated, conflicted or unavailable. If the Manager (President, Executive Director or Coordinator) or mailbox handler is implicated, seek a private route directly through an unimplicated director or independent handler; do not use a conflicted mailbox. External reporting is not restricted.
 
-For immediate injury, danger or suspected crime, obtain emergency assistance first when appropriate. A safety concern may be reported without waiting for a meeting; reporting and declining unsafe work will not result in retaliation. For organization-related driving, also follow the adopted driver procedure and legally required collision reporting.
+For immediate injury, danger or suspected crime, obtain emergency assistance first when appropriate. A report by a volunteer, member, community partner or concerned person about potentially disqualifying serious harmful conduct triggers immediate impartial safety triage under the adopted participation standard, not a finding of guilt. Do not attach sealed, expunged or legally protected information or unnecessary sensitive details; preserve relevant lawful evidence separately and protect survivors and reporters. A safety concern may be reported without waiting for a meeting; reporting and declining unsafe work will not result in retaliation. For organization-related driving, also follow the adopted driver procedure and legally required collision reporting.
 
 Incident reference: __________
 
@@ -33,7 +33,7 @@ Involved parties or witnesses (private reference only; use separate restricted r
 
 Relevant task approval, supervisor and equipment/conditions: _________________________________
 
-Immediate risk controls or work stopped: ___________________________________________________
+Immediate risk controls, work stopped or authorized event departure request (host, facts, response, emergency or venue assistance; no vigilante force): ___________________________________________________
 
 Evidence preserved (restricted reference only): ______________________________________________
 

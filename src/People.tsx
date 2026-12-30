@@ -24,7 +24,7 @@ export function People() {
     <header className="people-intro">
       <span className="eyebrow"><span /> THE PEOPLE BEHIND THE COLLECTIVE</span>
       <h1>PEOPLE.<br /><em>POWER.</em></h1>
-      <p>CommonWealth Collective is built by the people who contribute to it. This page recognizes the people helping shape the organization and its work.</p>
+      <p>CommonWealth Collective is built by the people who contribute to it. As of December 30, 2026, we have no paid employees; volunteer members fill organizational roles. Ordinary organizational roles are to be selected by and from the membership under the proposed bylaws. This page recognizes the people helping shape the organization and its work.</p>
     </header>
 
     <CompactDisclosure title="Featured members"><section className="people-featured">

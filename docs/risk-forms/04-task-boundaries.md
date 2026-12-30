@@ -35,7 +35,7 @@ Scope of approved work and equipment: __________________________________________
 
 - [ ] Volunteers are eligible adults (18+ and regional residents), have completed adopted participation acknowledgment, and received safety briefing.
 - [ ] The activity and conditions fall within the adopted scope and actual insurance; venue, partner, supervision and any permits confirmed. No unspecified high-risk work.
-- [ ] Task and access route are safe; mobility, weather, lighting, cargo, tools, load, barriers, egress and appropriate protective equipment considered.
+- [ ] Task and access route are safe; mobility, weather, lighting, cargo, tools, load, barriers, egress and appropriate protective equipment considered. Assess physical, sensory, cognitive and communication access; arrange reasonable accommodations, modifications and accessible alternatives required by law, and provide a private prompt route to raise barriers without retaliation or unnecessary medical details.
 - [ ] If entering a private residence, at least two approved volunteers are present; otherwise remain outside or in public/common entry areas. Obtain appropriate consent, protect privacy and maintain a way to leave safely.
 - [ ] A host placement has an executed, approved host agreement and a contact responsible for on-site supervision; no assignment to a prohibited activity.
 - [ ] Volunteers know how to decline or stop work, request accommodation and emergency help, and report discrimination, harassment, hazards or retaliation privately to an unimplicated director or independent handler. Incident records go securely to the Secretary or unimplicated alternate; a conflicted supervisor need not receive the report.

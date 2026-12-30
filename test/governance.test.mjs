@@ -30,7 +30,7 @@ test('proposed 20-hour target is informational, not an effective policy or membe
 
 test('material safety terms have matching display, agreement record version and documentation',()=>{
   for(const path of ['src/TermsPrivacy.tsx','docs/website-terms-and-privacy.md','apps/api/src/community.ts']) {
-    assert.match(read(path),/2026-12-30-v8/,path)
+    assert.match(read(path),/2026-12-30-v9/,path)
   }
   const terms=read('src/TermsPrivacy.tsx')
   for(const word of ['Patriarchy','racism','sexism','ableism','homophobia','transphobia','admin@commonwealthcollective.org','negligence','non-waivable duties']) assert.ok(terms.includes(word),word)
@@ -51,7 +51,7 @@ test('age and residency requirements align across the user agreement, draft byla
   assert.match(bylaws,/including the initial members/)
   assert.match(bylaws,/must follow the fair procedures/)
   assert.match(read('src/App.tsx'),/All members, including founding members, must be at least 21/)
-  assert.equal(currentAgreementVersion,'2026-12-30-v8')
+  assert.equal(currentAgreementVersion,'2026-12-30-v9')
   assert.match(read('src/App.tsx'),/r.version!==currentAgreementVersion/)
   assert.match(read('src/App.tsx'),/eligibilityAttested:volunteer==='yes',riskAcknowledged:true/)
   assert.match(read('apps/api/src/community.ts'),/typeof b\?\.eligibilityAttested!=='boolean'/)
@@ -73,7 +73,7 @@ test('draft bylaws and versioned user agreement include enforceable civil-rights
   assert.match(bylaws,/President of the organization is also known interchangeably as Manager, Executive Director or Coordinator/)
   assert.match(bylaws,/same person and the same corporate office/)
   assert.match(bylaws,/No Secretary, Treasurer or Chief Financial Officer may concurrently serve as President or Chair/)
-  assert.match(bylaws,/selected and may be removed by the board/)
+  assert.match(bylaws,/elected from the membership by the voting membership/)
   assert.match(read('src/Account.tsx'),/terms-and-privacy#non-discrimination/)
   assert.match(read('src/TermsPrivacy.tsx'),/id="non-discrimination"/)
   assert.match(read('src/TermsPrivacy.tsx'),/https:\/\/calcivilrights\.ca\.gov\/complaintprocess\/how-to-file-a-complaint\//)
@@ -149,4 +149,60 @@ test("event recording notice is voluntary, limited and never blanket consent",()
   }
   assert.match(read("docs/risk-forms/02-media-consent.md"),/Sample conspicuous event notice/)
   assert.match(read("docs/governance-legal-review.md"),/California Penal Code §632/)
+})
+
+
+test('organization contact number is synchronized across public pages, docs and certificate template',()=>{
+  for(const path of ['README.md','docs/website-terms-and-privacy.md','src/App.tsx','src/TermsPrivacy.tsx','apps/api/src/certificate.ts']){
+    const text=read(path)
+    assert.match(text,/\+1 \(213\) 603-9293/,path)
+    assert.doesNotMatch(text,/875-1186|12138751186/,path)
+  }
+  for(const path of ['src/App.tsx','src/TermsPrivacy.tsx']) assert.match(read(path),/tel:\+12136039293/,path)
+})
+
+
+test('the guiding principle in the user agreement is enclosed in quotation marks',()=>{
+  for(const path of ['docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']) assert.match(read(path),/“Be excellent to each other”/,path)
+})
+
+
+test('serious harmful conduct policy is a presumptive but individualized participation standard, not an automatic punishment',()=>{
+  for(const path of ['docs/proposed-founding-bylaws.md','docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']){
+    const policy=read(path)
+    for(const term of [/domestic battery/,/sexual violence/,/abuse of animals, children, spouses/,/hate crimes/,/abuse by coercive control/,/unlawful discrimination/,/serious interpersonal violent crime/,/material, deliberate misrepresentation/,/fraud or financial crimes/,/crimes against children/,/crimes against humanity/,/reliably substantiated history/,/ordinary answer is no/,/request an exceptional review by the membership/,/truthfully and fully provide relevant information/,/Secretary or unimplicated alternate custodian/,/Do not request sealed/,/No routine background checks/,/protect survivors and witnesses/,/rehabilitation/,/minimum necessary outcome/,/triggers immediate impartial safety triage/,/no accusation alone establishes guilt/,/at least every 30 days thereafter/,/15 days' prior notice/,/at least five days before/,/does not itself suspend an account/]) assert.match(policy,term,path)
+  }
+  assert.match(read('src/Account.tsx'),/participation review, and volunteer safety and task boundaries/)
+  assert.match(read('docs/risk-forms/07-incident-report.md'),/immediate impartial safety triage/)
+  assert.match(read('docs/governance-legal-review.md'),/Government Code §12952/)
+  assert.match(read('docs/governance-legal-review.md'),/Business and Professions Code §18975/)
+})
+
+
+test('collective stewardship and immediate event removal preserve nonviolence and statutory due process',()=>{
+  for(const path of ['docs/proposed-founding-bylaws.md','docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']){
+    const policy=read(path)
+    for(const term of [/Collective progress and collective benefit means collective responsibility\./,/speak up when safe/,/No vigilantism, use of force/,/intentional nonconsensual touching/,/animal contrary to its welfare/,/authorized event host or venue official shall ask/,/leave the event, location or function immediately/,/without requiring a prior hearing/,/accidental contact/,/lawful and necessary emergency assistance/,/authorized humane animal care or handling/,/never direct ordinary participants to forcibly remove/,/not a finding of guilt/,/safe and lawful alternative/,/seven-day and 30-day independent reviews/,/15-day notice and five-day hearing/,/prohibit retaliation/]) assert.match(policy,term,path)
+  }
+  assert.match(read('docs/risk-forms/05-partner-host-mou.md'),/never vigilante force/)
+  assert.match(read('docs/risk-forms/06-event-participant.md'),/never vigilante force/)
+  assert.match(read('docs/risk-forms/07-incident-report.md'),/authorized event departure request/)
+})
+
+
+test('accessibility commitment is proactive, legally enforceable where applicable and confidential',()=>{
+  for(const path of ['docs/proposed-founding-bylaws.md','docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']){
+    const policy=read(path)
+    for(const term of [/always do its best to make its spaces/,/physical, sensory, cognitive, communication and digital accessibility/,/every reasonable accommodation we can/,/shall provide reasonable modifications, effective communication and appropriate auxiliary aids/,/Manager \(President, Executive Director or Coordinator\)/,/any individual member, or the assembled membership at a meeting/,/unimplicated director or independent handler/,/no meeting attendance, public disclosure or confrontation is required/,/No retaliation for requesting accommodation/,/never demand unnecessary medical or identity evidence/,/fundamentally alter the service/,/legally recognized undue burden/,/effective lawful alternative/,/Do not impose a disability-related surcharge/i]) assert.match(policy,term,path)
+  }
+  for(const path of ['docs/risk-forms/04-task-boundaries.md','docs/risk-forms/05-partner-host-mou.md','docs/risk-forms/06-event-participant.md','docs/insurance-risk-management-policy.md']) assert.match(read(path),/reasonable accommodations|reasonable modifications/,path)
+  assert.match(read('docs/governance-legal-review.md'),/https:\/\/www\.ada\.gov\/resources\/effective-communication\//)
+})
+
+
+test('zero paid staff and member-selected organizational roles preserve statutory office safeguards',()=>{
+  const bylaws=read('docs/proposed-founding-bylaws.md')
+  for(const term of [/zero paid employees/,/volunteer members fulfill its organizational roles/,/filled from the voting membership and selected by the voting membership/,/Eligible nonmember volunteers may freely participate/,/renewable one-year terms/,/not exceeding three years/,/Secretary and Treasurer may be held by the same eligible member/,/No Secretary, Treasurer or Chief Financial Officer may concurrently serve as President or Chair/,/board shall record and complete any legally necessary formal corporate acts/,/initial directors, contingent on lawful adoption and member approval/,/actual service and governing law control/]) assert.match(bylaws,term)
+  for(const path of ['src/App.tsx','src/People.tsx','src/TermsPrivacy.tsx','docs/website-terms-and-privacy.md','docs/insurance-risk-management-policy.md']) assert.match(read(path),/no paid employees|zero paid employees/,path)
+  assert.match(read('docs/governance-legal-review.md'),/U.S. Department of Labor Fact Sheet 14A/)
 })
