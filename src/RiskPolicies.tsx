@@ -89,7 +89,7 @@ export function RiskPolicies(){
         <li><a href="/financial-accountability">Financial records and fundraising</a></li>
         <li><a href="https://github.com/CommonWealth-Collective/CommonWealth-Collective/tree/main/docs" target="_blank" rel="noopener noreferrer">Public organizational documentation and source repository</a></li>
       </ul>
-      <p>Read or print a blank template, or download its editable Markdown source. Do not enter personal details here or post completed forms to GitHub. Completed forms, incident reports, driver credentials, insurance documents and equipment details must be handled privately by the authorized manager.</p></CompactDisclosure>
+      <p>Read or print a blank template, or download its editable Markdown source. Do not enter personal details here or post completed forms to GitHub. Completed forms, driver credentials, insurance documents and equipment details must be handled privately by authorized personnel. Confidential incident reports and evidence are kept by the Secretary or an unimplicated alternate records custodian, separate from investigation and decision authority.</p></CompactDisclosure>
     </div>
     <CompactDisclosure title="Choose a policy or blank form (10 documents)"><nav className="risk-document-nav" aria-label="Policies and forms">
       {docs.map(d=><a key={d.id} href={'#'+d.id} aria-current={active.id===d.id?'page':undefined} onClick={()=>setActive(d)}>{d.title}</a>)}

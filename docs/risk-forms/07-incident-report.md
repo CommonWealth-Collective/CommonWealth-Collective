@@ -3,7 +3,7 @@
 **PROPOSED FORM CW-R07 — DRAFT / NOT ADOPTED / NOT FOR EXECUTION**
 Counsel and broker review required. Adopted version: __________ Effective: __________
 
-**RESTRICTED.** This blank template is for future private reports; never submit completed reports to a public repository, test site, forum, meeting archive or ordinary email. Obtain approved secure submission instructions through the coordinator. If the manager is implicated or unavailable, request another authorized reporting channel through a director.
+**RESTRICTED.** This blank template is for future private reports; never submit completed reports to a public repository, test site, forum, meeting archive or ordinary email. Obtain approved secure submission instructions through the coordinator. The Secretary is records custodian; the board appoints an unimplicated alternate if the Secretary is implicated, conflicted or unavailable. If the Manager (President, Executive Director or Coordinator) or mailbox handler is implicated, seek a private route directly through an unimplicated director or independent handler; do not use a conflicted mailbox. External reporting is not restricted.
 
 For immediate injury, danger or suspected crime, obtain emergency assistance first when appropriate. A safety concern may be reported without waiting for a meeting; reporting and declining unsafe work will not result in retaliation. For organization-related driving, also follow the adopted driver procedure and legally required collision reporting.
 
@@ -42,7 +42,7 @@ ______________________________________________________________________________
 
 Reporter signature if available: __________________________ Date: __________
 
-## Manager-only follow-up
+## Restricted follow-up — Secretary or unimplicated alternate records custodian, authorized impartial reviewers
 
 Received by / date/time: ______________________
 
@@ -50,7 +50,13 @@ Immediate safety follow-up and accommodation: ______________________
 
 Further required notice, insurer/authority deadlines and confidential claim reference: ______________________
 
-Preservation and investigation owner: ______________________
+Records custodian / alternate and restricted evidence reference: ______________________
+
+Independent investigation / review owner and conflict recusals (separate from custody): ______________________
+
+Protective access restriction, scope, documented risk, notice, initial review within seven days and recurring at least every 30 days, or none: ______________________
+
+If legal membership or director action is proposed: proper meeting notice, quorum, hearing opportunity and lawful separate decision reference: ______________________
 
 Corrective actions / owner / due dates: ______________________________________________________
 
@@ -58,4 +64,4 @@ Follow-up to affected people; confidentiality and non-retaliation check: _______
 
 Closed by / date / reason: ______________________
 
-Preserve relevant facts and evidence. Do not speculate about fault, diagnose, promise payment, alter records, or restrict legal rights. Provide only necessary information to authorized individuals. Keep medical records, license and insurance details and incident photos out of the ordinary form. Public meeting records should contain only lawfully approved de-identified summaries, where appropriate.
+Preserve relevant facts and evidence under the adopted retention policy and legal holds; records custody does not confer unilateral investigation or disciplinary authority. Protective access restrictions are not findings of guilt or membership/director removal; preserve notice, participation, voting, hearing and statutory inspection rights. Record independent review and end or narrow restrictions when documented risk no longer warrants them. Do not speculate about fault, diagnose, promise payment, alter records, or restrict legal rights. Provide only necessary information to authorized individuals. Keep medical records, license and insurance details and incident photos out of the ordinary form. Public meeting records should contain only lawfully approved de-identified summaries, where appropriate.

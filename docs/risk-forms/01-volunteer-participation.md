@@ -24,6 +24,7 @@ This is an assumption-of-risk acknowledgment, not a blanket release of claims. I
 
 - [ ] I will work only within the adopted mutual aid task and safety policy, follow reasonable safety directions, respect consent and personal boundaries, and immediately stop and notify the coordinator if a task becomes unsafe.
 - [ ] I understand that I cannot bind, contract for or represent that I act as an agent of the Collective unless specifically authorized.
+- [ ] I understand the anti-discrimination, anti-harassment and non-retaliation policy, how to report concerns privately to an unimplicated director or independent handler, and that a protective restriction of discretionary access is not a finding of misconduct or loss of legal membership or director rights. I may report externally and request reasonable accommodation without retaliation.
 
 ## Emergency response and insurance
 
@@ -33,7 +34,7 @@ Emergency contact (optional; only with that person's consent; keep separately an
 
 ## Acknowledgment
 
-I have read and understand the adopted participation agreement and this acknowledgment; I have had an opportunity to ask questions. My signature is my own, and participation remains voluntary. Optional media permission, if sought, is a separate form and not a condition of volunteering.
+I have read and understand the adopted participation agreement and this acknowledgment; I have had an opportunity to ask questions. My signature is my own, and participation remains voluntary. Optional media permission remains separate and not a condition of volunteering. A conspicuous event-specific notice may permit incidental nonconfidential documentation where lawful and voluntarily accepted after a meaningful chance to decline; it is not blanket consent or permission for individualized or private recordings.
 
 Volunteer signature: ________________________________________
 
