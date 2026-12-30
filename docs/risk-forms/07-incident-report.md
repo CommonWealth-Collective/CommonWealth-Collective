@@ -33,7 +33,7 @@ Involved parties or witnesses (private reference only; use separate restricted r
 
 Relevant task approval, supervisor and equipment/conditions: _________________________________
 
-Immediate risk controls or work stopped: ___________________________________________________
+Immediate risk controls, work stopped or authorized event departure request (host, facts, response, emergency or venue assistance; no vigilante force): ___________________________________________________
 
 Evidence preserved (restricted reference only): ______________________________________________
 

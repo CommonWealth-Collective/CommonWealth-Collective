@@ -177,3 +177,14 @@ test('serious harmful conduct policy is a presumptive but individualized partici
   assert.match(read('docs/governance-legal-review.md'),/Government Code §12952/)
   assert.match(read('docs/governance-legal-review.md'),/Business and Professions Code §18975/)
 })
+
+
+test('collective stewardship and immediate event removal preserve nonviolence and statutory due process',()=>{
+  for(const path of ['docs/proposed-founding-bylaws.md','docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']){
+    const policy=read(path)
+    for(const term of [/Collective progress and collective benefit means collective responsibility\./,/speak up when safe/,/No vigilantism, use of force/,/intentional nonconsensual touching/,/animal contrary to its welfare/,/authorized event host or venue official shall ask/,/leave the event, location or function immediately/,/without requiring a prior hearing/,/accidental contact/,/lawful and necessary emergency assistance/,/authorized humane animal care or handling/,/never direct ordinary participants to forcibly remove/,/not a finding of guilt/,/safe and lawful alternative/,/seven-day and 30-day independent reviews/,/15-day notice and five-day hearing/,/prohibit retaliation/]) assert.match(policy,term,path)
+  }
+  assert.match(read('docs/risk-forms/05-partner-host-mou.md'),/never vigilante force/)
+  assert.match(read('docs/risk-forms/06-event-participant.md'),/never vigilante force/)
+  assert.match(read('docs/risk-forms/07-incident-report.md'),/authorized event departure request/)
+})
