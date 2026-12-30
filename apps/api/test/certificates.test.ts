@@ -6,6 +6,7 @@ import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import type { Pool } from 'pg'
 import { buildApp } from '../src/application.js'
 import { participantDeclaration } from '../src/security.js'
+import { certificateDocument } from '../src/certificate.js'
 
 test('volunteer samples, reviewed test previews and owner-only issued proof download',async t=>{
   const db=new PGlite({extensions:{pgcrypto}})
@@ -97,4 +98,12 @@ test('volunteer samples, reviewed test previews and owner-only issued proof down
   await call('alice',month,404,undefined,production)
   // Test mode does not return even a stored issued document.
   assert.equal((await call('alice',month,200)).kind,'test')
+})
+
+
+test('official certificate verification footer gives the current organization phone',()=>{
+  const html=certificateDocument({id:'synthetic',issued_at:'2026-12-30',certification_statement:'Synthetic test text',signer_name:'Test signer',signer_title:'Executive Director'},'')
+  assert.match(html,/the organization phone, \+1 \(213\) 603-9293/)
+  assert.match(html,/ck@commonwealthcollective.org/)
+  assert.doesNotMatch(html,/875-1186/)
 })

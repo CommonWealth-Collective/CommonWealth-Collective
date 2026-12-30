@@ -150,3 +150,13 @@ test("event recording notice is voluntary, limited and never blanket consent",()
   assert.match(read("docs/risk-forms/02-media-consent.md"),/Sample conspicuous event notice/)
   assert.match(read("docs/governance-legal-review.md"),/California Penal Code §632/)
 })
+
+
+test('organization contact number is synchronized across public pages, docs and certificate template',()=>{
+  for(const path of ['README.md','docs/website-terms-and-privacy.md','src/App.tsx','src/TermsPrivacy.tsx','apps/api/src/certificate.ts']){
+    const text=read(path)
+    assert.match(text,/\+1 \(213\) 603-9293/,path)
+    assert.doesNotMatch(text,/875-1186|12138751186/,path)
+  }
+  for(const path of ['src/App.tsx','src/TermsPrivacy.tsx']) assert.match(read(path),/tel:\+12136039293/,path)
+})
