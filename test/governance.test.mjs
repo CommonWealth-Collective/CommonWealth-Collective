@@ -188,3 +188,13 @@ test('collective stewardship and immediate event removal preserve nonviolence an
   assert.match(read('docs/risk-forms/06-event-participant.md'),/never vigilante force/)
   assert.match(read('docs/risk-forms/07-incident-report.md'),/authorized event departure request/)
 })
+
+
+test('accessibility commitment is proactive, legally enforceable where applicable and confidential',()=>{
+  for(const path of ['docs/proposed-founding-bylaws.md','docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']){
+    const policy=read(path)
+    for(const term of [/always do its best to make its spaces/,/physical, sensory, cognitive, communication and digital accessibility/,/every reasonable accommodation we can/,/shall provide reasonable modifications, effective communication and appropriate auxiliary aids/,/Manager \(President, Executive Director or Coordinator\)/,/any individual member, or the assembled membership at a meeting/,/unimplicated director or independent handler/,/no meeting attendance, public disclosure or confrontation is required/,/No retaliation for requesting accommodation/,/never demand unnecessary medical or identity evidence/,/fundamentally alter the service/,/legally recognized undue burden/,/effective lawful alternative/,/Do not impose a disability-related surcharge/i]) assert.match(policy,term,path)
+  }
+  for(const path of ['docs/risk-forms/04-task-boundaries.md','docs/risk-forms/05-partner-host-mou.md','docs/risk-forms/06-event-participant.md','docs/insurance-risk-management-policy.md']) assert.match(read(path),/reasonable accommodations|reasonable modifications/,path)
+  assert.match(read('docs/governance-legal-review.md'),/https:\/\/www\.ada\.gov\/resources\/effective-communication\//)
+})

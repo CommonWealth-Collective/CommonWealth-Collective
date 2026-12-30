@@ -43,6 +43,10 @@ Permit and license reference(s), applicable health/food authority: _____________
 
 Venue, accessibility, crowd/egress and safety approval: ____________________
 
+Physical, sensory, cognitive, communication and digital access assessment, reasonable accommodations/auxiliary aids, effective alternatives, and private accommodation contact: ____________________
+
+Host and participant shall cooperate to provide legally required reasonable modifications and effective communication; address reported barriers promptly through management or an unimplicated handler without unnecessary medical disclosure or retaliation. Seek effective lawful alternatives where a particular measure cannot lawfully be provided.
+
 Event recording notice, stated purposes/channels, designated areas/times, accessible no-recording option, contact and specific permissions where required (or no recording): ____________________
 
 Event recording must follow the adopted media policy: conspicuous notice and genuine optional participation only for legally sufficient incidental nonconfidential documentation; obtain separate affirmative permissions for individualized, confidential, sensitive, minor or promotional uses where required. No blanket recording consent arises from this agreement.
