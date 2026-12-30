@@ -102,6 +102,8 @@ BEGIN
     RAISE EXCEPTION 'foreign Cognito subject inserted';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  -- An affirmative residency declaration does not grant the member role.
+  INSERT INTO public.membership_residency(user_id,california_resident) VALUES(uid,true);
   BEGIN
     INSERT INTO public.member_roles(user_id,role) VALUES(uid,'member');
     RAISE EXCEPTION 'self-granted membership';
