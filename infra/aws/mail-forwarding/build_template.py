@@ -46,8 +46,10 @@ identity=sub("arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identit
 destination_identity=sub("arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/chase@ckcameron.net")
 config_arn=sub("arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:configuration-set/${ForwardConfiguration}")
 template={"AWSTemplateFormatVersion":"2010-09-09","Description":"CommonWealth Collective .org exact-domain private archive and catch-all forwarding. Retains existing .website SES receipt rule and S3 bucket; no DNS or published domain changes. Disabled initially for controlled acceptance testing.",
-    "Metadata":{"AWSToolsMetrics":{"AWSAgentToolkit":"aws-cloudformation@3"}},
+    "Metadata":{"AWSToolsMetrics":{"AWSAgentToolkit":"aws-cloudformation@4"}},
     "Parameters":{
+        "OverrideAlias":{"Type":"String","Default":"","AllowedPattern":r"^(|[A-Za-z0-9._+-]+@commonwealthcollective\.org)$","Description":"Exact inbound alias; empty disables the alternate route."},
+        "OverrideDestination":{"Type":"String","Default":"","NoEcho":True,"AllowedPattern":r"^(|[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$","Description":"Private, independently verified external destination; empty disables the alternate route."},
         "ArchiveBucket":{"Type":"String","Default":"cw-inbound-915361877680-us-west-2","AllowedPattern":"cw-inbound-915361877680-us-west-2"},
         "RuleSetName":{"Type":"String","Default":"cw-website-inbound","AllowedValues":["cw-website-inbound"]},
         "RuleName":{"Type":"String","Default":"cw-org-catchall","AllowedValues":["cw-org-catchall"]},
@@ -55,7 +57,7 @@ template={"AWSTemplateFormatVersion":"2010-09-09","Description":"CommonWealth Co
         "EnableRule":{"Type":"String","Default":"false","AllowedValues":["true","false"]},
         "ArchiveKmsKeyArn":{"Type":"String","Default":"","Description":"Only if existing S3 bucket default encryption is SSE-KMS; ARN of existing CMK, key policy must also allow the roles."},
         "AlarmTopicArn":{"Type":"String","Default":"","Description":"Existing authorized operational SNS topic ARN, same region; otherwise alarms remain visible in CloudWatch."}},
-    "Conditions":{"EnableCatchall":eq(ref("EnableRule"),"true"),"HasArchiveKms":{"Fn::Not":[eq(ref("ArchiveKmsKeyArn"),"")]},
+    "Conditions":{"HasOverride":{"Fn::And":[{"Fn::Not":[eq(ref("OverrideAlias"),"")]},{"Fn::Not":[eq(ref("OverrideDestination"),"")]}]},"EnableCatchall":eq(ref("EnableRule"),"true"),"HasArchiveKms":{"Fn::Not":[eq(ref("ArchiveKmsKeyArn"),"")]},
         "HasAlarmTopic":{"Fn::Not":[eq(ref("AlarmTopicArn"),"")]}},
     "Resources":{},"Outputs":{}}
 R=template["Resources"]
@@ -94,8 +96,12 @@ R["WorkerRole"]=role("lambda.amazonaws.com",[logs("worker"),
     policy(["ses:SendEmail"],[identity,destination_identity,config_arn],
         StringEquals={"ses:FromAddress":"forwarder@commonwealthcollective.org"},
         StringEqualsIfExists={"ses:FeedbackAddress":"chase@ckcameron.net"},
-        **{"ForAllValues:StringEquals":{"ses:Recipients":["chase@ckcameron.net"]},"Null":{"ses:Recipients":"false"}})],
-    "Read only archived .org messages, send only to one fixed verified recipient.","Never allow arbitrary addresses, S3 delete, public links, or additional identities.")
+        **{"ForAllValues:StringEquals":{"ses:Recipients":["chase@ckcameron.net"]},"Null":{"ses:Recipients":"false"}}),
+    iff("HasOverride",policy(["ses:SendEmail"],[identity,sub("arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/${OverrideDestination}"),config_arn],
+        StringEquals={"ses:FromAddress":"forwarder@commonwealthcollective.org"},
+        StringEqualsIfExists={"ses:FeedbackAddress":ref("OverrideDestination")},
+        **{"ForAllValues:StringEquals":{"ses:Recipients":[ref("OverrideDestination")]},"Null":{"ses:Recipients":"false"}}),ref("AWS::NoValue"))],
+    "Read only archived .org messages, send only to fixed, verified recipient routes.","Never allow arbitrary addresses, S3 delete, public links, or additional identities.")
 R["Ingest"]=resource("AWS::Lambda::Function",{"FunctionName":sub("${AWS::StackName}-ingest"),"Runtime":"python3.12","Handler":"index.handler","Timeout":30,"MemorySize":128,
     "Role":attr("IngestRole","Arn"),"Code":{"ZipFile":Path("ingest.py").read_text()},"Environment":{"Variables":{"WORK_QUEUE_URL":ref("WorkQueue")}}},
     "Convert exact SES receipt envelope metadata into durable queue work.","No content logging and no send action.",DependsOn=["IngestLogs"])
@@ -104,8 +110,8 @@ R["IngestAsyncFailure"]=resource("AWS::Lambda::EventInvokeConfig",{"FunctionName
     "Durably retain async ingest events after retry exhaustion.","Queue is private/encrypted; alarm if destination fails.")
 R["Worker"]=resource("AWS::Lambda::Function",{"FunctionName":sub("${AWS::StackName}-worker"),"Runtime":"python3.12","Handler":"index.handler","Timeout":60,"MemorySize":512,
     "Role":attr("WorkerRole","Arn"),"Code":{"ZipFile":Path("worker.py").read_text()},
-    "Environment":{"Variables":{"ARCHIVE_BUCKET":ref("ArchiveBucket"),"DEDUPE_TABLE":ref("DedupeTable"),"CONFIGURATION_SET":ref("ForwardConfiguration")}}},
-    "FIFO single-group worker re-envelopes original MIME from fixed .org sender and forwards to fixed inbox.","No reserved concurrency; fixed FIFO group serializes sends. Respect 1/s sandbox max; original data retained.",DependsOn=["WorkerLogs","ForwardDeliveryMetrics"])
+    "Environment":{"Variables":{"ARCHIVE_BUCKET":ref("ArchiveBucket"),"DEDUPE_TABLE":ref("DedupeTable"),"CONFIGURATION_SET":ref("ForwardConfiguration"),"OVERRIDE_ALIAS":iff("HasOverride",ref("OverrideAlias"),""),"OVERRIDE_DESTINATION":iff("HasOverride",ref("OverrideDestination"),"")}}},
+    "FIFO single-group worker re-envelopes original MIME from fixed .org sender and forwards to fixed inboxes using exact envelope alias.","No reserved concurrency; fixed FIFO group serializes sends. Respect 1/s sandbox max; original data retained.",DependsOn=["WorkerLogs","ForwardDeliveryMetrics"])
 R["WorkerMapping"]=resource("AWS::Lambda::EventSourceMapping",{"EventSourceArn":attr("WorkQueue","Arn"),"FunctionName":ref("Worker"),"BatchSize":1,"Enabled":True,
     "FunctionResponseTypes":["ReportBatchItemFailures"]},
     "Only acknowledge successful or previously processed work.","Failures retry then DLQ; no silent acknowledgments.")

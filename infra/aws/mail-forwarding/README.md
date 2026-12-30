@@ -2,7 +2,7 @@
 
 **On this page:** [Release history and troubleshooting](#release-history-and-troubleshooting) · [Data flow](#data-flow) · [Pre-deploy review checklist](#pre-deploy-review-checklist) · [Recovery and limitations](#recovery-and-limitations) · [Rebuild and test](#rebuild-and-test)
 
-**Current verified implementation: v7.** On December 29, 2026 the authorized synthetic retry produced an accepted DynamoDB marker, a drained FIFO queue and two SES delivery events. The canonical source and template are committed; continued monitoring and a new test are required for any subsequent release. A delivery event is not a guarantee of inbox placement.
+**Current verified implementation: v7.** (The optional alternate-route implementation must pass deployment and delivery testing before it is considered active.) On December 29, 2026 the authorized synthetic retry produced an accepted DynamoDB marker, a drained FIFO queue and two SES delivery events. The canonical source and template are committed; continued monitoring and a new test are required for any subsequent release. A delivery event is not a guarantee of inbox placement.
 
 Use [the data flow](#data-flow), [pre-deploy checklist](#pre-deploy-review-checklist) and [architecture map](../../../docs/architecture-map.md#canonical-mail-forwarding--verified-v7-flow) to understand the current architecture. The original .website receipt rule and archived objects are preserved.
 
@@ -31,6 +31,12 @@ The v6 code-only candidate SHA-256 `e2634773118dfd4f47a9520ef01acc7eff209c23631b
 ### v7: Simple content and exact original attachment
 
 V7 switches only Worker Code.ZipFile to SESv2 Simple content with exact original attachment; SHA-256 `d622a9e3f6f8567ca891801a55798088dda38b139bf9e3eab0f180f4d1d67387`. The initial v7 gate was an actual worker retry, acceptance marker and actual delivery. Retain this gate for subsequent changes.
+
+### Optional exact-alias route (v8)
+
+Configure `OverrideAlias` and `OverrideDestination` together, or leave both empty to retain v7 catch-all behavior. The destination is a private deployment parameter, not committed in source. Under SES sandbox limits, the alternate recipient must independently confirm its SES identity before enabling the route. A separate tightly scoped SES IAM statement allows only the exact destination and corresponding feedback identity. The original catch-all remains unchanged; never enable a destination that cannot receive mail.
+
+Routing uses the trusted SES envelope only, including BCC. The selected alias is case-insensitive and forwards to its designated destination rather than the default inbox. Mixed envelope recipients receive separate messages, each with only its own route's envelope annotation and the original byte-exact attachment. Durable per-route markers cover partial retries; the original inbound-ID marker remains compatible with previously delivered messages and loop detection. Do not change route parameters while a multi-route invocation is waiting for retry. Before deployment confirm the queue is drained, and verify single-route, default and mixed routing with synthetic inbound mail. Never replay old archived personal correspondence to a new mailbox.
 
 ### Scope and execution boundary
 

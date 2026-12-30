@@ -197,6 +197,43 @@ class TestWorker(unittest.TestCase):
         self.assertEqual(call["Content"]["Simple"]["Attachments"][0]["ContentType"],"application/octet-stream")
         self.sleeper.assert_called_once_with(1.1)
         self.assertEqual(self.table.data["inbound123"]["SesMessageId"]["S"],"ses-out-1")
+    def test_exact_override_only(self):
+        alias="secretary@commonwealthcollective.org"
+        destination="test-secretary@example.net"
+        item=dict(ITEM,aliases=["Secretary@COMMONWEALTHCOLLECTIVE.ORG"])
+        self.assertEqual(worker.process(item,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper,alias,destination),"eml")
+        call=self.ses.send_email.call_args.kwargs
+        self.assertEqual(call["Destination"],{"ToAddresses":[destination]})
+        self.assertEqual(call["FeedbackForwardingEmailAddress"],destination)
+        self.assertEqual(call["FeedbackForwardingEmailAddressIdentityArn"],worker.SES_ARN_PREFIX+"identity/"+destination)
+        self.ses.send_email.assert_called_once()
+    def test_spoofed_visible_header_cannot_route(self):
+        raw=b"To: secretary@commonwealthcollective.org\r\nFrom: sender@example.net\r\n\r\nmessage"
+        self.s3.get_object.side_effect=lambda **kw:{"Body":io.BytesIO(raw),"ContentLength":len(raw)}
+        worker.process(ITEM,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper,
+                       "secretary@commonwealthcollective.org","test-secretary@example.net")
+        self.assertEqual(self.ses.send_email.call_args.kwargs["Destination"],{"ToAddresses":[worker.TO]})
+    def test_mixed_recipients_and_partial_retry(self):
+        alias="secretary@commonwealthcollective.org"
+        destination="test-secretary@example.net"
+        item=dict(ITEM,aliases=[alias,"other@commonwealthcollective.org"])
+        self.ses.send_email.side_effect=[{"MessageId":"first"},RuntimeError("retry"),{"MessageId":"second"}]
+        with self.assertRaises(worker.ForwardFailure):
+            worker.process(item,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper,alias,destination)
+        self.assertIn("inbound123:default",self.table.data)
+        self.assertNotIn("inbound123",self.table.data)
+        self.assertEqual(worker.process(item,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper,alias,destination),"multi_route")
+        calls=[c.kwargs for c in self.ses.send_email.call_args_list]
+        self.assertEqual([c["Destination"]["ToAddresses"] for c in calls],[[worker.TO],[destination],[destination]])
+        self.assertNotIn(alias,calls[0]["Content"]["Simple"]["Body"]["Text"]["Data"])
+        self.assertNotIn("other@commonwealthcollective.org",calls[-1]["Content"]["Simple"]["Body"]["Text"]["Data"])
+        self.assertEqual(worker.process(item,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper,alias,destination),"duplicate")
+        self.assertEqual(self.ses.send_email.call_count,3)
+    def test_partial_config_fails_closed(self):
+        with self.assertRaises(worker.ForwardFailure):
+            worker.process(ITEM,self.s3,self.ses,self.table,BUCKET,REGION,"cfg",self.sleeper,
+                           "secretary@commonwealthcollective.org","")
+        self.ses.send_email.assert_not_called()
     def test_failed_send_retries_no_marker(self):
         self.ses.send_email.side_effect=RuntimeError("quota throttle")
         with self.assertRaises(RuntimeError): self.process()
@@ -345,6 +382,18 @@ class TestTemplate(unittest.TestCase):
         self.assertNotIn("AWS::S3::BucketPolicy",[x["Type"] for x in t["Resources"].values()])
         self.assertEqual(t["Parameters"]["AfterExistingRule"]["Default"],"cw-website-archive")
         with open("template.json","rb") as body: self.assertLess(len(body.read()),51200)
+    def test_override_policy_is_exact_and_optional(self):
+        with open("template.json") as f: t=json.load(f)
+        self.assertTrue(t["Parameters"]["OverrideDestination"]["NoEcho"])
+        self.assertEqual(t["Parameters"]["OverrideAlias"]["Default"],"")
+        self.assertEqual(t["Parameters"]["OverrideDestination"]["Default"],"")
+        statements=t["Resources"]["WorkerRole"]["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]
+        alternate=next(x["Fn::If"] for x in statements if x.get("Fn::If",[None])[0]=="HasOverride")
+        self.assertEqual(alternate[1]["Condition"]["ForAllValues:StringEquals"],{"ses:Recipients":[{"Ref":"OverrideDestination"}]})
+        self.assertEqual(alternate[1]["Condition"]["StringEqualsIfExists"],{"ses:FeedbackAddress":{"Ref":"OverrideDestination"}})
+        self.assertEqual(alternate[2],{"Ref":"AWS::NoValue"})
+        self.assertEqual(alternate[1]["Condition"]["Null"],{"ses:Recipients":"false"})
+        self.assertNotIn("*",alternate[1]["Resource"])
     def test_scoped_role(self):
         with open("template.json") as f: t=json.load(f)
         statements=t["Resources"]["WorkerRole"]["Properties"]["Policies"][0]["PolicyDocument"]["Statement"]

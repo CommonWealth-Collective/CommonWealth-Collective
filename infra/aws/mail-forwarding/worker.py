@@ -283,13 +283,24 @@ class ForwardFailure(RuntimeError):
             result += f" iam_action={action} iam_resource={resource} iam_reason={reason}"
         return result
 
-def process(item, s3, ses, table, bucket, region, configuration, sleeper=time.sleep):
+def recipient_groups(item, override_alias="", override_destination=""):
+    """Route only trusted SES envelope aliases; never use message To/Cc headers."""
+    if bool(override_alias) != bool(override_destination):
+        raise ValueError("incomplete alternate route")
+    groups = {}
+    for alias in aliases_for(item):
+        destination = override_destination if override_alias and alias.lower() == override_alias.lower() else TO
+        groups.setdefault(destination, []).append(alias)
+    return groups
+
+def process(item, s3, ses, table, bucket, region, configuration, sleeper=time.sleep,
+            override_alias="", override_destination=""):
     stage = "metadata_validation"
     try:
         if item.get("v") != 1:
             raise ValueError("unsupported message metadata")
         mid = safe_id(item["id"])
-        aliases_for(item)
+        groups = recipient_groups(item, override_alias, override_destination)
         stage = "dedupe_read"
         if recorded(table, mid):
             return "duplicate"
@@ -312,24 +323,35 @@ def process(item, s3, ses, table, bucket, region, configuration, sleeper=time.sl
             save_record(table, mid, "loop_archived")
             print("loop_archived")  # operational count only; never message contents
             return "loop_archived"
-        stage = "mime_build"
-        simple, reply_to, kind = build_message(item, raw, bucket, region)
-        # Single FIFO message group serializes worker invocations; minimum spacing accommodates sandbox 1/s.
-        stage = "send_pacing"
-        sleeper(1.1)
-        stage = "ses_send"
-        result = ses.send_email(FromEmailAddress=FROM, Destination={"ToAddresses":[TO]},
-            FromEmailAddressIdentityArn=SENDER_IDENTITY_ARN,
-            FeedbackForwardingEmailAddress=TO,
-            FeedbackForwardingEmailAddressIdentityArn=FEEDBACK_IDENTITY_ARN,
-            Content={"Simple":simple},
-            **({"ReplyToAddresses":[reply_to]} if reply_to else {}),
-            ConfigurationSetName=configuration,
-            EmailTags=[{"Name":"ForwardingRule","Value":"cw-org"},{"Name":"ArchiveId","Value":mid}])
-        # Record only after acceptance. If SES accepts but this write fails, a later retry
-        # may duplicate (no SES idempotency token), preferred to silent missing email.
-        stage = "dedupe_write"
-        save_record(table, mid, kind, result["MessageId"])
+        # For a message addressed to multiple routes, send distinct envelopes.
+        # Per-route markers let us retry only the failed route. Preserve the legacy
+        # inbound-ID marker for old deliveries, reconciliation and loop detection.
+        for destination, aliases in groups.items():
+            route_id = mid if len(groups) == 1 else mid + (":default" if destination == TO else ":override")
+            stage = "dedupe_read"
+            if route_id != mid and recorded(table, route_id):
+                continue
+            stage = "mime_build"
+            simple, reply_to, kind = build_message(dict(item, aliases=aliases), raw, bucket, region)
+            stage = "send_pacing"
+            sleeper(1.1)
+            stage = "ses_send"
+            result = ses.send_email(FromEmailAddress=FROM, Destination={"ToAddresses":[destination]},
+                FromEmailAddressIdentityArn=SENDER_IDENTITY_ARN,
+                FeedbackForwardingEmailAddress=destination,
+                FeedbackForwardingEmailAddressIdentityArn=SES_ARN_PREFIX+"identity/"+destination,
+                Content={"Simple":simple},
+                **({"ReplyToAddresses":[reply_to]} if reply_to else {}),
+                ConfigurationSetName=configuration,
+                EmailTags=[{"Name":"ForwardingRule","Value":"cw-org"},{"Name":"ArchiveId","Value":mid}])
+            # SES lacks an idempotency token; a crash after acceptance but before
+            # recording can duplicate a message. Prefer retry to silent loss.
+            stage = "dedupe_write"
+            save_record(table, route_id, kind, result["MessageId"])
+        if len(groups) > 1:
+            stage = "dedupe_write"
+            save_record(table, mid, "multi_route")
+            return "multi_route"
         return kind
     except Exception as error:
         raise ForwardFailure(stage, error, configuration) from None
@@ -342,14 +364,16 @@ class BoundTable:
     def put_item(self, **kw):
         return self.client.put_item(TableName=self.table_name, **kw)
 
-def process_batch(event, s3, ses, table, bucket, region, configuration, sleeper=time.sleep):
+def process_batch(event, s3, ses, table, bucket, region, configuration, sleeper=time.sleep,
+                  override_alias="", override_destination=""):
     failures = []
     records = event["Records"]
     for index, record in enumerate(records):
         try:
             if record.get("eventSource") != "aws:sqs" or record.get("attributes",{}).get("MessageGroupId") != GROUP:
                 raise ValueError("unexpected source or FIFO group")
-            process(json.loads(record["body"]), s3, ses, table, bucket, region, configuration, sleeper)
+            process(json.loads(record["body"]), s3, ses, table, bucket, region, configuration, sleeper,
+                    override_alias, override_destination)
         except Exception as error:
             # Preserve FIFO ordering by returning failed and unprocessed items.
             failure = error if isinstance(error, ForwardFailure) else ForwardFailure("batch_validation", error)
@@ -370,4 +394,6 @@ def handler(event, context):
     except Exception as error:
         print(ForwardFailure("initialize", error).diagnostic())
         raise RuntimeError("forwarding initialization failed") from None
-    return process_batch(event, s3, ses, table, bucket, region, configuration)
+    return process_batch(event, s3, ses, table, bucket, region, configuration,
+                         override_alias=os.environ.get("OVERRIDE_ALIAS",""),
+                         override_destination=os.environ.get("OVERRIDE_DESTINATION",""))
