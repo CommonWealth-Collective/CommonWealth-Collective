@@ -253,3 +253,11 @@
 .membership-application .workspace-form label{display:flex;align-items:center}
 .membership-application .workspace-form input[type=radio]{width:auto;flex:none;min-width:1rem}
 .membership-application .account-submit{max-width:100%;white-space:normal}
+
+/* Give the legal and contact directory a stable share of desktop width.
+   Its disclosure and links remain in ordinary flow and can expand. */
+@media(min-width:901px){
+  .footer-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.5fr) minmax(0,.85fr);align-items:start}
+  .footer-top>div{min-width:0}
+  .footer-brand{overflow-wrap:anywhere}
+}

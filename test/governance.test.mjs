@@ -30,7 +30,7 @@ test('proposed 20-hour target is informational, not an effective policy or membe
 
 test('material safety terms have matching display, agreement record version and documentation',()=>{
   for(const path of ['src/TermsPrivacy.tsx','docs/website-terms-and-privacy.md','apps/api/src/community.ts']) {
-    assert.match(read(path),/2026-12-29-v6/,path)
+    assert.match(read(path),/2026-12-30-v7/,path)
   }
   const terms=read('src/TermsPrivacy.tsx')
   for(const word of ['Patriarchy','racism','sexism','ableism','homophobia','transphobia','admin@commonwealthcollective.org','negligence','non-waivable duties']) assert.ok(terms.includes(word),word)
@@ -51,8 +51,71 @@ test('age and residency requirements align across the user agreement, draft byla
   assert.match(bylaws,/including the initial members/)
   assert.match(bylaws,/must follow the fair procedures/)
   assert.match(read('src/App.tsx'),/All members, including founding members, must be at least 21/)
-  assert.equal(currentAgreementVersion,'2026-12-29-v6')
+  assert.equal(currentAgreementVersion,'2026-12-30-v7')
   assert.match(read('src/App.tsx'),/r.version!==currentAgreementVersion/)
   assert.match(read('src/App.tsx'),/eligibilityAttested:volunteer==='yes',riskAcknowledged:true/)
   assert.match(read('apps/api/src/community.ts'),/typeof b\?\.eligibilityAttested!=='boolean'/)
+})
+
+
+test('draft bylaws and versioned user agreement include enforceable civil-rights procedures without simulated adoption',()=>{
+  const docs=['docs/proposed-founding-bylaws.md','docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']
+  for(const path of docs){
+    const text=read(path)
+    for(const required of [/discrimination/i,/sexual harassment/i,/retaliation/i,/gender identity/i,/citizenship/i,/primary language/i,/accommodation/i,/unimplicated director/i,/shared (?:administrative )?mailbox/i,/recuse/i,/good-faith/i,/impartial/i,/confidential/i,/legal filing deadlines/i,/statutory/i]) assert.match(text,required,path)
+    assert.match(text,/abuse@commonwealthcollective.org/,path)
+    assert.match(text,/admin@commonwealthcollective.org/,path)
+  }
+  const bylaws=read(docs[0])
+  assert.match(bylaws,/NOT ADOPTED/)
+  assert.match(bylaws,/at least 15 days' prior notice/)
+  assert.match(bylaws,/at least five days before/)
+  assert.match(bylaws,/President of the organization is also known interchangeably as Manager, Executive Director or Coordinator/)
+  assert.match(bylaws,/same person and the same corporate office/)
+  assert.match(bylaws,/No Secretary, Treasurer or Chief Financial Officer may concurrently serve as President or Chair/)
+  assert.match(bylaws,/selected and may be removed by the board/)
+  assert.match(read('src/Account.tsx'),/terms-and-privacy#non-discrimination/)
+  assert.match(read('src/TermsPrivacy.tsx'),/id="non-discrimination"/)
+  assert.match(read('src/TermsPrivacy.tsx'),/https:\/\/calcivilrights\.ca\.gov\/complaintprocess\/how-to-file-a-complaint\//)
+  assert.match(read('src/TermsPrivacy.tsx'),/https:\/\/www\.eeoc\.gov\/filing-charge-discrimination/)
+  assert.match(read('docs/governance-legal-review.md'),/current common-domain aliases may reach the same inbox/)
+  assert.match(read('docs/governance-legal-review.md'),/A public user agreement is not a substitute/)
+  assert.match(read('src/Bylaws.tsx'),/reportingLinks\(text\)/)
+})
+
+
+test('proposed quorum, officer duties and transitional board admission preserve legal authority',()=>{
+  const bylaws=read('docs/proposed-founding-bylaws.md')
+  assert.match(bylaws,/quorum of at least two-thirds of the total voting power, rounded up/)
+  assert.match(bylaws,/at least two-thirds of the authorized director seats, rounded up/)
+  assert.match(bylaws,/does not replace the affirmative vote thresholds/)
+  assert.match(bylaws,/majority of directors present/)
+  assert.match(bylaws,/Secretary is responsible for the organization's official records/)
+  assert.match(bylaws,/Treasurer \(or Chief Financial Officer\) maintains and oversees the organization's finances under the board's direction/)
+  assert.match(bylaws,/does not have unilateral authority to spend/)
+  assert.match(bylaws,/board may collectively admit eligible applicants/)
+  assert.match(bylaws,/Individual directors have no unilateral admission or role-grant authority/)
+  assert.match(bylaws,/majority of the authorized directors confirms/)
+  assert.match(bylaws,/member amendment rights|members' lawful authority to amend/)
+  assert.match(bylaws,/does not confer any website role/)
+  assert.match(read('docs/governance-legal-review.md'),/requires member approval of an amendment that increases it/)
+  assert.match(read('src/App.tsx'),/temporary, collective board-admission pathway/)
+})
+
+
+test('director tenure and conditional founding continuity preserve statutory limits and removal rights',()=>{
+  const bylaws=read('docs/proposed-founding-bylaws.md')
+  assert.match(bylaws,/no limit on successive terms/)
+  assert.match(bylaws,/maximum lawful term is four years, renewable by election/)
+  assert.match(bylaws,/successor is elected and qualified/)
+  assert.match(bylaws,/Statutory removal rights, including removal without cause/)
+  assert.match(bylaws,/Founding continuity is a proposed, conditional exception/)
+  assert.match(bylaws,/collective designator in a separate designation capacity/)
+  assert.match(bylaws,/confirmed by California nonprofit counsel/)
+  assert.match(bylaws,/majority of the entire founding board/)
+  assert.match(bylaws,/designator's written consent/)
+  assert.match(bylaws,/does not preclude legally required action/)
+  assert.match(bylaws,/sections 5221, 5223 or 5227/)
+  assert.match(bylaws,/if counsel cannot establish/i)
+  assert.match(bylaws,/exception shall not take effect/)
 })
