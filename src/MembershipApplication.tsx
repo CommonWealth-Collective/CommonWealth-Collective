@@ -16,12 +16,7 @@ export function StartLocalCollective() {
 }
 
 export function MembershipApplication({ session, onSignIn }: { session: Session | null; onSignIn: () => void }) {
-  if (!session) return <section className="callout">
-    <h2>California membership</h2>
-    <p>Membership is reserved for people aged 21 or older who self-report ordinary residence in California. No government ID, street address, or location tracking is required.</p>
-    <StartLocalCollective/>
-    <button className="account-submit" type="button" onClick={onSignIn}>SIGN IN TO REVIEW MEMBERSHIP ELIGIBILITY</button>
-  </section>
+  if (!session) return <p className="membership-entry"><strong>California residents aged 21+ only.</strong> Live outside California? Start an independent local collective using <a href={collectiveTemplate}>our GitHub repository as a template</a>. <a href="/account" onClick={event=>{event.preventDefault();onSignIn()}}>Sign in to review eligibility</a>.</p>
   return <MembershipForm key={session.sub} session={session}/>
 }
 
@@ -72,7 +67,7 @@ export function MembershipForm({ session }: { session: Session }) {
   const threshold = data?.policy?.minimum_collective_minutes
   const activeApplication = ['submitted','under_review','accepted'].includes(data?.latestApplication?.status ?? '')
   const eligible = Boolean(data && resident && choice === 'yes' && threshold != null && data.qualifyingMinutes >= threshold && !activeApplication)
-  return <section className="callout">
+  return <section className="workspace-card membership-application">
     <h2>California residency and application</h2>
     <p>We keep only your yes/no declaration and its date with your private membership records. Please update it if your residence changes. An affirmative self-report is required; it does not establish membership or prove your identity.</p>
     <StartLocalCollective/>

@@ -47,7 +47,7 @@ test('age and residency requirements align across the user agreement, draft byla
     assert.match(document,/public resources/)
     assert.match(document,/independent/)
   }
-  assert.match(read('src/Account.tsx'),/I affirm that I am at least 18 years of age and reside in the greater Los Angeles area or elsewhere in Southern California/)
+  assert.match(read('src/Account.tsx'),/Formal volunteer eligibility: 18\+ and ordinary residence in Southern California/)
   assert.match(bylaws,/including the initial members/)
   assert.match(bylaws,/must follow the fair procedures/)
   assert.match(read('src/App.tsx'),/All members, including founding members, must be at least 21/)

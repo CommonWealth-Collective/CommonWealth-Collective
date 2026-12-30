@@ -4,7 +4,7 @@ test('public membership page directs non-Californians to the template without si
   await page.goto('http://127.0.0.1:4173/membership')
   await expect(page.getByText(/Live outside California\?/)).toBeVisible()
   await expect(page.getByRole('link',{name:'our GitHub repository as a template'})).toHaveAttribute('href','https://github.com/CommonWealth-Collective/CommonWealth-Collective')
-  await expect(page.getByRole('button',{name:'SIGN IN TO REVIEW MEMBERSHIP ELIGIBILITY'})).toBeVisible()
+  await expect(page.getByRole('link',{name:'Sign in to review eligibility'})).toBeVisible()
 })
 
 test('membership form requires a saved affirmative California declaration',async({page})=>{
