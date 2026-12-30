@@ -92,7 +92,7 @@ test('test signup is bookmarkable and linked from public navigation and voluntee
   await expect(page.getByLabel('PASSWORD', { exact: true })).toBeVisible()
   await expect(page.getByRole('checkbox',{name:/I have read and agree/})).toBeVisible()
   await expect(page.getByRole('checkbox',{name:/I have read and agree/})).not.toBeChecked()
-  for(const [name,anchor] of [['Terms of Use','terms'],['Privacy Policy','privacy'],['Site Login / User Agreement','agreement']]) {
+  for(const [name,anchor] of [['Terms of Use','terms'],['Privacy Policy','privacy'],['Site Login / User Agreement','agreement'],['Anti-discrimination, anti-harassment and non-retaliation policy','non-discrimination']]) {
     await expect(page.locator('form').getByRole('link',{name,exact:true})).toHaveAttribute('href','/terms-and-privacy#'+anchor)
     await expect(page.locator('footer').getByRole('link',{name,exact:true})).toHaveAttribute('href','/terms-and-privacy#'+anchor)
   }
@@ -286,4 +286,30 @@ test('invited founding board member is listed as co-founder without a confirmed 
  await expect(candidate).toContainText('Biography and headshot will be added')
  await expect(candidate.locator('img,a[href^="mailto:"],a[href^="tel:"]')).toHaveCount(0)
  expect(errors).toEqual([])
+})
+
+
+test('policy link opens the complete civil-rights notice and proposed governance text', async ({page})=>{
+  const errors=await isolate(page)
+  await page.goto('http://127.0.0.1:4173/')
+  await page.locator('footer').getByRole('link',{name:'Anti-discrimination, anti-harassment and non-retaliation policy',exact:true}).click()
+  await expect(page).toHaveURL(/terms-and-privacy#non-discrimination$/)
+  const policy=page.locator('#non-discrimination')
+  await expect(policy).toHaveAttribute('open','')
+  await expect(policy.getByText(/If an officer or shared mailbox handler is implicated/)).toBeVisible()
+  await expect(policy.getByRole('link',{name:'California Civil Rights Department',exact:true})).toHaveAttribute('href','https://calcivilrights.ca.gov/complaintprocess/how-to-file-a-complaint/')
+  await expect(policy.getByRole('link',{name:'U.S. Equal Employment Opportunity Commission'})).toHaveAttribute('href','https://www.eeoc.gov/filing-charge-discrimination')
+  await expect(policy.getByText(/An unsubstantiated good-faith report is not misconduct/)).toBeVisible()
+  await page.goto('http://127.0.0.1:4173/bylaws')
+  await expect(page.getByText(/PROPOSED FOUNDING BYLAWS · NOT ADOPTED/)).toBeVisible()
+  await page.getByText('Read all proposed bylaws articles',{exact:true}).click()
+  const officer=page.locator('.compact-legal').filter({hasText:'Article V — President'})
+  await officer.locator('summary').click()
+  await expect(officer.getByText(/same person and the same corporate office/)).toBeVisible()
+  const rights=page.locator('.compact-legal').filter({hasText:'Article IX — Equal participation'})
+  await rights.locator('summary').click()
+  await expect(rights.getByRole('link',{name:'abuse@commonwealthcollective.org'})).toHaveAttribute('href','mailto:abuse@commonwealthcollective.org')
+  await expect(rights.getByText(/If an officer or a shared mailbox handler is implicated/)).toBeVisible()
+  await expect(rights.getByText(/Internal reporting is voluntary/)).toBeVisible()
+  expect(errors).toEqual([])
 })

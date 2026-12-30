@@ -6,6 +6,13 @@ import {CompactDisclosure} from './CompactDisclosure'
 // only static plain text; no embedded HTML or arbitrary markdown execution.
 const sections = document.trim().split(/\n(?=## )/)
 const paragraphs = (value: string) => value.trim().split(/\n\n+/)
+// Allow only the two known reporting email literals; the rest is plain text.
+const reportingEmails = /((?:admin|abuse)@commonwealthcollective\.org)/g
+function reportingLinks(text:string) {
+  return text.split(reportingEmails).map((part,index)=>
+    index % 2 === 1 ? <a key={index} href={'mailto:'+part}>{part}</a> : part
+  )
+}
 export function Bylaws() {
   return <main className="legal-content">
     <div className="legal-updated">PROPOSED FOUNDING BYLAWS · NOT ADOPTED · NO EFFECTIVE DATE</div>
@@ -15,9 +22,7 @@ export function Bylaws() {
       const [heading,...body]=section.split('\n')
       return <details className="legal-section compact-legal" key={heading}>
         <summary><h2>{heading.replace(/^## /,'')}</h2></summary>
-        <div>{paragraphs(body.join('\n')).map((text,i)=><p key={i}>{text.includes('admin@commonwealthcollective.org')?<>
-          {text.split('admin@commonwealthcollective.org')[0]}<a href="mailto:admin@commonwealthcollective.org">admin@commonwealthcollective.org</a>{text.split('admin@commonwealthcollective.org')[1]}
-        </>:text}</p>)}</div>
+        <div>{paragraphs(body.join('\n')).map((text,i)=><p key={i}>{reportingLinks(text)}</p>)}</div>
       </details>
     })}
     </CompactDisclosure>
