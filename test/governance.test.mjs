@@ -160,3 +160,8 @@ test('organization contact number is synchronized across public pages, docs and 
   }
   for(const path of ['src/App.tsx','src/TermsPrivacy.tsx']) assert.match(read(path),/tel:\+12136039293/,path)
 })
+
+
+test('the guiding principle in the user agreement is enclosed in quotation marks',()=>{
+  for(const path of ['docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']) assert.match(read(path),/“Be excellent to each other”/,path)
+})
