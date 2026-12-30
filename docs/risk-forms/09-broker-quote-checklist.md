@@ -7,7 +7,7 @@ Internal preparation for a licensed California nonprofit insurance broker. This 
 ## Organization and risk profile to confirm
 
 - [ ] Confirm the legal contracting entity, California formation and registration status, and actual IRS exemption determination if applicable. Intended structure: nonprofit public benefit organization seeking recognition under IRC §501(c)(3).
-- [ ] Confirm first-year operating budget estimate ($50,000 planning assumption; $5,000 initial fundraising goal is separate), number of directors (five anticipated), paid staff (none assumed) and adult volunteers (approximately 100 anticipated).
+- [ ] Confirm first-year operating budget estimate ($50,000 planning assumption; $5,000 initial fundraising goal is separate), number of directors (five anticipated), paid staff (zero paid employees reported as of December 30, 2026; reconfirm at submission) and adult volunteers (approximately 100 anticipated).
 - [ ] Confirm exact activities: grants, mutual aid, partner placements, community education, outreach, events and performances. Maximum event attendance 150 is a planning assumption; disclose actual frequency, sites, attendance, setup, food/alcohol and any special risks.
 - [ ] Disclose authorized members/directors driving personal or rented vehicles on behalf of the Collective, and any passenger or goods transport. Ordinary travel by volunteers to their activity is separate.
 - [ ] Confirm no current leased premises assumed, future leases planned, and replacement value up to $20,000 equipment at private residential storage, in transit and at temporary venues. Provide exact addresses and inventory only through an approved secure broker intake.

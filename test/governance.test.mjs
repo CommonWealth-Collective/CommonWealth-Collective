@@ -73,7 +73,7 @@ test('draft bylaws and versioned user agreement include enforceable civil-rights
   assert.match(bylaws,/President of the organization is also known interchangeably as Manager, Executive Director or Coordinator/)
   assert.match(bylaws,/same person and the same corporate office/)
   assert.match(bylaws,/No Secretary, Treasurer or Chief Financial Officer may concurrently serve as President or Chair/)
-  assert.match(bylaws,/selected and may be removed by the board/)
+  assert.match(bylaws,/elected from the membership by the voting membership/)
   assert.match(read('src/Account.tsx'),/terms-and-privacy#non-discrimination/)
   assert.match(read('src/TermsPrivacy.tsx'),/id="non-discrimination"/)
   assert.match(read('src/TermsPrivacy.tsx'),/https:\/\/calcivilrights\.ca\.gov\/complaintprocess\/how-to-file-a-complaint\//)
@@ -197,4 +197,12 @@ test('accessibility commitment is proactive, legally enforceable where applicabl
   }
   for(const path of ['docs/risk-forms/04-task-boundaries.md','docs/risk-forms/05-partner-host-mou.md','docs/risk-forms/06-event-participant.md','docs/insurance-risk-management-policy.md']) assert.match(read(path),/reasonable accommodations|reasonable modifications/,path)
   assert.match(read('docs/governance-legal-review.md'),/https:\/\/www\.ada\.gov\/resources\/effective-communication\//)
+})
+
+
+test('zero paid staff and member-selected organizational roles preserve statutory office safeguards',()=>{
+  const bylaws=read('docs/proposed-founding-bylaws.md')
+  for(const term of [/zero paid employees/,/volunteer members fulfill its organizational roles/,/filled from the voting membership and selected by the voting membership/,/Eligible nonmember volunteers may freely participate/,/renewable one-year terms/,/not exceeding three years/,/Secretary and Treasurer may be held by the same eligible member/,/No Secretary, Treasurer or Chief Financial Officer may concurrently serve as President or Chair/,/board shall record and complete any legally necessary formal corporate acts/,/initial directors, contingent on lawful adoption and member approval/,/actual service and governing law control/]) assert.match(bylaws,term)
+  for(const path of ['src/App.tsx','src/People.tsx','src/TermsPrivacy.tsx','docs/website-terms-and-privacy.md','docs/insurance-risk-management-policy.md']) assert.match(read(path),/no paid employees|zero paid employees/,path)
+  assert.match(read('docs/governance-legal-review.md'),/U.S. Department of Labor Fact Sheet 14A/)
 })
