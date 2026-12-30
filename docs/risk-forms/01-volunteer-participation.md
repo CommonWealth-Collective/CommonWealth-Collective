@@ -24,7 +24,7 @@ This is an assumption-of-risk acknowledgment, not a blanket release of claims. I
 
 - [ ] I will work only within the adopted mutual aid task and safety policy, follow reasonable safety directions, respect consent and personal boundaries, and immediately stop and notify the coordinator if a task becomes unsafe.
 - [ ] I understand that I cannot bind, contract for or represent that I act as an agent of the Collective unless specifically authorized.
-- [ ] I understand the anti-discrimination, anti-harassment and non-retaliation policy, how to report concerns privately to an unimplicated director or independent handler, and that a protective restriction of discretionary access is not a finding of misconduct or loss of legal membership or director rights. I may report externally and request reasonable accommodation without retaliation.
+- [ ] I understand the anti-discrimination, anti-harassment and non-retaliation policy, how to report concerns privately to an unimplicated director or independent handler, and that a protective restriction of discretionary access is not a finding of misconduct or loss of legal membership or director rights. I may report externally and request reasonable accommodation without retaliation. I acknowledge the serious harmful conduct and exceptional participation review standard in the adopted terms; where it applies, I will request private review and provide truthful, relevant and lawful information, not sensitive history in this form. A report triggers safety triage, not presumed guilt or automatic discipline.
 
 ## Emergency response and insurance
 

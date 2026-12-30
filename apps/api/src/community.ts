@@ -10,7 +10,7 @@ declare module 'fastify' {
   }
 }
 
-export const agreementVersion = '2026-12-30-v8'
+export const agreementVersion = '2026-12-30-v9'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Keep this list narrow: a new public endpoint requires an explicit read-only
 // contract, not a broad prefix or a permissive default.

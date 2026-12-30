@@ -30,7 +30,7 @@ test('proposed 20-hour target is informational, not an effective policy or membe
 
 test('material safety terms have matching display, agreement record version and documentation',()=>{
   for(const path of ['src/TermsPrivacy.tsx','docs/website-terms-and-privacy.md','apps/api/src/community.ts']) {
-    assert.match(read(path),/2026-12-30-v8/,path)
+    assert.match(read(path),/2026-12-30-v9/,path)
   }
   const terms=read('src/TermsPrivacy.tsx')
   for(const word of ['Patriarchy','racism','sexism','ableism','homophobia','transphobia','admin@commonwealthcollective.org','negligence','non-waivable duties']) assert.ok(terms.includes(word),word)
@@ -51,7 +51,7 @@ test('age and residency requirements align across the user agreement, draft byla
   assert.match(bylaws,/including the initial members/)
   assert.match(bylaws,/must follow the fair procedures/)
   assert.match(read('src/App.tsx'),/All members, including founding members, must be at least 21/)
-  assert.equal(currentAgreementVersion,'2026-12-30-v8')
+  assert.equal(currentAgreementVersion,'2026-12-30-v9')
   assert.match(read('src/App.tsx'),/r.version!==currentAgreementVersion/)
   assert.match(read('src/App.tsx'),/eligibilityAttested:volunteer==='yes',riskAcknowledged:true/)
   assert.match(read('apps/api/src/community.ts'),/typeof b\?\.eligibilityAttested!=='boolean'/)
@@ -164,4 +164,16 @@ test('organization contact number is synchronized across public pages, docs and 
 
 test('the guiding principle in the user agreement is enclosed in quotation marks',()=>{
   for(const path of ['docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']) assert.match(read(path),/“Be excellent to each other”/,path)
+})
+
+
+test('serious harmful conduct policy is a presumptive but individualized participation standard, not an automatic punishment',()=>{
+  for(const path of ['docs/proposed-founding-bylaws.md','docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']){
+    const policy=read(path)
+    for(const term of [/domestic battery/,/sexual violence/,/abuse of animals, children, spouses/,/hate crimes/,/abuse by coercive control/,/unlawful discrimination/,/serious interpersonal violent crime/,/material, deliberate misrepresentation/,/fraud or financial crimes/,/crimes against children/,/crimes against humanity/,/reliably substantiated history/,/ordinary answer is no/,/request an exceptional review by the membership/,/truthfully and fully provide relevant information/,/Secretary or unimplicated alternate custodian/,/Do not request sealed/,/No routine background checks/,/protect survivors and witnesses/,/rehabilitation/,/minimum necessary outcome/,/triggers immediate impartial safety triage/,/no accusation alone establishes guilt/,/at least every 30 days thereafter/,/15 days' prior notice/,/at least five days before/,/does not itself suspend an account/]) assert.match(policy,term,path)
+  }
+  assert.match(read('src/Account.tsx'),/participation review, and volunteer safety and task boundaries/)
+  assert.match(read('docs/risk-forms/07-incident-report.md'),/immediate impartial safety triage/)
+  assert.match(read('docs/governance-legal-review.md'),/Government Code §12952/)
+  assert.match(read('docs/governance-legal-review.md'),/Business and Professions Code §18975/)
 })
