@@ -30,7 +30,7 @@ test('proposed 20-hour target is informational, not an effective policy or membe
 
 test('material safety terms have matching display, agreement record version and documentation',()=>{
   for(const path of ['src/TermsPrivacy.tsx','docs/website-terms-and-privacy.md','apps/api/src/community.ts']) {
-    assert.match(read(path),/2026-12-30-v7/,path)
+    assert.match(read(path),/2026-12-30-v8/,path)
   }
   const terms=read('src/TermsPrivacy.tsx')
   for(const word of ['Patriarchy','racism','sexism','ableism','homophobia','transphobia','admin@commonwealthcollective.org','negligence','non-waivable duties']) assert.ok(terms.includes(word),word)
@@ -51,7 +51,7 @@ test('age and residency requirements align across the user agreement, draft byla
   assert.match(bylaws,/including the initial members/)
   assert.match(bylaws,/must follow the fair procedures/)
   assert.match(read('src/App.tsx'),/All members, including founding members, must be at least 21/)
-  assert.equal(currentAgreementVersion,'2026-12-30-v7')
+  assert.equal(currentAgreementVersion,'2026-12-30-v8')
   assert.match(read('src/App.tsx'),/r.version!==currentAgreementVersion/)
   assert.match(read('src/App.tsx'),/eligibilityAttested:volunteer==='yes',riskAcknowledged:true/)
   assert.match(read('apps/api/src/community.ts'),/typeof b\?\.eligibilityAttested!=='boolean'/)
@@ -118,4 +118,14 @@ test('director tenure and conditional founding continuity preserve statutory lim
   assert.match(bylaws,/sections 5221, 5223 or 5227/)
   assert.match(bylaws,/if counsel cannot establish/i)
   assert.match(bylaws,/exception shall not take effect/)
+})
+
+test('protective restrictions and member decisions preserve due process, independent review and statutory rights',()=>{
+  const bylaws=read('docs/proposed-founding-bylaws.md')
+  for(const expected of [/duly noticed, quorate member meeting/,/Director removal is a separate governance action/,/Manager may unilaterally restrict discretionary access/,/credible accusation of misconduct presenting a material risk/,/not a finding of guilt/,/within seven days of restriction and at least every 30 days thereafter/,/absence of a meeting or quorum does not establish misconduct/,/at least 15 days' prior notice/,/at least five days before/,/encouraged but not required to attend/,/section 6334/,/must not be used in retaliation/,/This draft authorizes no current access revocation/]) assert.match(bylaws,expected)
+  for(const path of ['docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']){
+    const policy=read(path)
+    for(const expected of [/immediate, narrowly scoped protective restriction/,/not a finding of misconduct/,/review within seven days and at least every 30 days thereafter/,/Inaction is not a disciplinary decision/,/encouraged, not required, to attend/,/lawful meeting, voting, hearing and inspection rights/,/No access measure may be retaliatory/,/proposed bylaws are not adopted/]) assert.match(policy,expected,path)
+  }
+  assert.match(read('docs/governance-legal-review.md'),/No API suspension automation or actual discipline follows from the draft/)
 })
