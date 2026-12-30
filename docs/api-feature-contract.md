@@ -14,7 +14,7 @@ The API verifies Cognito access tokens on protected routes. Authenticated operat
 
 | Method | Path | Purpose |
 |---|---|---|
-| GET / POST | `/api/agreements` | Read / explicitly accept current version, eligibility, and risk acknowledgments |
+| GET / POST | `/api/agreements` | Read / explicitly accept current version, select formal-volunteer eligibility, and acknowledge safety risks |
 | GET | `/api/me` | Authenticated identity and roles |
 | GET / PUT | `/api/profile` | Profile, private contact, qualifying ledger total, active policy |
 | GET / POST | `/api/profile/media` | Owner-only metadata / reserve upload grant with exact file type, size and optional consent |
@@ -23,8 +23,9 @@ The API verifies Cognito access tokens on protected routes. Authenticated operat
 | POST | `/api/profile/media/:id/revoke` or `/delete` | Withdraw promotional consent; delete pinned object and retain owner-scoped consent history |
 | GET / POST | `/api/activities` | List and create draft activity records |
 | POST | `/api/activities/:activityId/attest` | Submit the exact participant declaration |
-| GET | `/api/membership/policy` | Active approved policy, qualifying balance, latest application |
-| POST | `/api/membership/applications` | Submit only when the currently approved ledger threshold is met |
+| GET | `/api/membership/policy` | Active approved policy, qualifying balance, latest application, and private current residency |
+| PUT | `/api/membership/residency` | Record the authenticated user’s explicit `californiaResident` boolean (no inferred location) |
+| POST | `/api/membership/applications` | Submit only with affirmative California self-report and approved ledger threshold |
 | GET | `/api/organizations` | Active organizations and the caller's own links |
 | PUT | `/api/organizations/:id` | Add a private volunteer association idempotently |
 | GET / POST | `/api/forum` | Search, filter and paginate authorized skill offers, volunteer and organizational needs, and discussions; governance/development remain member-only |
@@ -42,7 +43,7 @@ The default API surface and public Nginx return 404 for administrative routes. O
 | POST | `/api/admin/activities/:activityId/verify` | Record independent review; self-verification is rejected |
 | POST | `/api/admin/membership-ledger` | Append a reasoned qualifying-time adjustment; source-linked positive entries cannot exceed latest verified minutes |
 | GET | `/api/admin/members` | Member and private-contact directory for director/manager/admin roles |
-| GET | `/api/admin/membership/applications` | Read application queue |
+| GET | `/api/admin/membership/applications` | Read application queue, including residency status for governance review |
 | POST | `/api/admin/events` | Create an event |
 | POST | `/api/admin/announcements` | Create a scheduled/published announcement |
 | POST | `/api/admin/meeting-notes` | Create audience-scoped meeting notes |

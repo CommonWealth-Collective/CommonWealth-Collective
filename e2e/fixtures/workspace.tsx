@@ -4,9 +4,10 @@ import React from 'react'
 import {createRoot} from 'react-dom/client'
 import {VolunteerProfile} from '../../src/VolunteerWorkspace'
 import {CommunityForum} from '../../src/CommunityForum'
+import {MembershipForm} from '../../src/MembershipApplication'
 import '../../src/styles.css'
 import '../../src/CompactLayout.css'
 
 const session={email:'synthetic@example.invalid',sub:'synthetic-test-subject',accessToken:'synthetic-test-token',reportedName:'Synthetic Volunteer'}
-const forum=new URLSearchParams(window.location.search).get('view')==='forum'
-createRoot(document.getElementById('root')!).render(forum?<CommunityForum session={session}/>:<VolunteerProfile session={session}/>)
+const view=new URLSearchParams(window.location.search).get('view')
+createRoot(document.getElementById('root')!).render(view==='forum'?<CommunityForum session={session}/>:view==='membership'?<MembershipForm session={session}/>:<VolunteerProfile session={session}/>)

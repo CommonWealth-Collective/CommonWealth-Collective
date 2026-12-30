@@ -11,6 +11,8 @@ INSERT INTO public.app_users(id,cognito_sub,display_name) VALUES
 ('10000000-0000-0000-0000-000000000002','synthetic-b','Synthetic B'),
 ('10000000-0000-0000-0000-000000000003','synthetic-director','Synthetic Director'),
 ('10000000-0000-0000-0000-000000000004','synthetic-manager','Synthetic Manager');
+INSERT INTO public.membership_residency(user_id,california_resident)
+ SELECT id,true FROM public.app_users WHERE cognito_sub IN ('synthetic-a','synthetic-b');
 INSERT INTO public.member_roles(user_id,role) VALUES
 ('10000000-0000-0000-0000-000000000001','member'),
 ('10000000-0000-0000-0000-000000000002','member'),

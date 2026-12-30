@@ -11,7 +11,7 @@ Activity or program, if known: ______________________________
 
 ## Eligibility and voluntary participation
 
-- [ ] I affirm that I am 18 years of age or older and ordinarily reside in Greater Los Angeles or elsewhere in Southern California. I will report a change in eligibility. I understand that membership is a separate process requiring age 21 or older and the adopted membership criteria.
+- [ ] I affirm that I am 18 years of age or older and ordinarily reside in Greater Los Angeles or elsewhere in Southern California. I will report a change in eligibility. I understand that membership is a separate process requiring age 21 or older, self-reported California residency and the adopted membership criteria.
 - [ ] I understand participation is voluntary and unpaid, without promise of employment, wages, stipends or benefits. Any separately approved, documented expense reimbursement is not compensation. Nothing in this acknowledgment determines legal employment status or eliminates legally required benefits.
 
 The Collective knows volunteers by the names they provide. No independent identity verification, government ID, date of birth or proof of permanent address is requested for general onboarding.

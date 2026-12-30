@@ -82,9 +82,10 @@ export function operationsMarkup(writable:boolean) {
   </section>`
 }
 
+const residencyLabel=(resident:boolean|null|undefined)=>resident===true?'California resident (self-reported)':resident===false?'Outside California (self-reported)':'Residency not declared'
 export function directoryMarkup(members:any[],applications:any[]){
-  const entries=members.map(m=>`<details><summary>${escapeHtml(m.display_name)} · ${formatHours(m.qualifying_minutes)} qualifying</summary><dl><dt>Record ID</dt><dd><code>${escapeHtml(m.id)}</code></dd><dt>Account email</dt><dd>${escapeHtml(m.email??'Not provided')}</dd><dt>Contact email / phone / website</dt><dd>${escapeHtml([m.contact_email,m.contact_phone,m.contact_website].filter(Boolean).join(' · ')||'Not provided')}</dd><dt>Biography / interests / skills</dt><dd>${escapeHtml([m.biography,m.interests,m.skills_offered].filter(Boolean).join(' · ')||'Not provided')}</dd></dl></details>`).join('')
-  const apps=applications.map(a=>`<article><strong>${escapeHtml(a.display_name)} — ${escapeHtml(a.status)}</strong><p>${escapeHtml(a.statement)}</p><small>${escapeHtml(a.id)}</small></article>`).join('')
+  const entries=members.map(m=>`<details><summary>${escapeHtml(m.display_name)} · ${formatHours(m.qualifying_minutes)} qualifying</summary><dl><dt>Membership residency</dt><dd>${residencyLabel(m.california_resident)}${m.is_member&&m.california_resident!==true?' — existing membership requires governance review':''}</dd><dt>Record ID</dt><dd><code>${escapeHtml(m.id)}</code></dd><dt>Account email</dt><dd>${escapeHtml(m.email??'Not provided')}</dd><dt>Contact email / phone / website</dt><dd>${escapeHtml([m.contact_email,m.contact_phone,m.contact_website].filter(Boolean).join(' · ')||'Not provided')}</dd><dt>Biography / interests / skills</dt><dd>${escapeHtml([m.biography,m.interests,m.skills_offered].filter(Boolean).join(' · ')||'Not provided')}</dd></dl></details>`).join('')
+  const apps=applications.map(a=>`<article><strong>${escapeHtml(a.display_name)} — ${escapeHtml(a.status)}</strong><p>${residencyLabel(a.california_resident)}${a.california_resident!==true?' — ineligible for new acceptance':''}</p><p>${escapeHtml(a.statement)}</p><small>${escapeHtml(a.id)}</small></article>`).join('')
   return `<h3>VOLUNTEERS</h3>${entries||'<p>No volunteer records.</p>'}<h3>MEMBERSHIP APPLICATIONS</h3>${apps||'<p>No applications.</p>'}`
 }
 export function reviewMarkup(rows:any[]){

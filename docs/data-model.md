@@ -12,6 +12,7 @@ Amazon Cognito authenticates accounts. Aurora PostgreSQL assigns internal UUIDs 
 | `activity_verifications` | Separate organizational review | A verification is a separate record, not an edit to the participant's statement. |
 | `monthly_attestations` | Immutable monthly participant statement and point-in-time summary | Snapshot preserves what the participant submitted at that time. |
 | `membership_policy_versions` | Versioned, formally adopted membership criteria | No eligibility threshold is hard-coded into application behavior. |
+| `membership_residency` | Private latest yes/no California self-report and timestamp | Missing or explicit negative is not eligible; no address or location inference. |
 | `membership_applications` | Membership application and decision lifecycle | Decisions must follow adopted governance procedures. |
 | `events` | Public/member event schedule | Draft events are not exposed on public pages. |
 | `activity_audit_log` | Record of consequential activity edits | Application writes the audit row in the same transaction as the edit. |

@@ -22,6 +22,7 @@ test('community API with transaction-local identity on a reused PostgreSQL conne
   await db.exec(sql('tests/governance.sql'))
   await db.exec(`
     INSERT INTO app_users(cognito_sub,display_name) VALUES ('member','Volunteer');
+    INSERT INTO membership_residency(user_id,california_resident) SELECT id,true FROM app_users;
     INSERT INTO member_roles(user_id,role) SELECT id,'member' FROM app_users;
     INSERT INTO user_agreements(user_id,agreement_version) SELECT id,'2026-12-25-v2' FROM app_users WHERE cognito_sub='member';
     INSERT INTO organizations(name) VALUES ('Garden');
@@ -94,13 +95,14 @@ test('community API with transaction-local identity on a reused PostgreSQL conne
     const status=await get(member)
     assert.equal(status.json().accepted,false)
     const version=status.json().version
-    assert.equal(version,'2026-12-26-v5')
+    assert.equal(version,'2026-12-29-v6')
     assert.equal((await app.inject({method:'PUT',url:'/api/profile',headers:member,payload:{biography:'No agreement'}})).statusCode,428)
     assert.equal((await accept(member,{version,accepted:false,eligibilityAttested:true,riskAcknowledged:true})).statusCode,400)
     assert.equal((await accept(member,{version,accepted:true})).statusCode,400)
-    assert.equal((await accept(member,{version,accepted:true,eligibilityAttested:false,riskAcknowledged:true})).statusCode,400)
+    assert.equal((await accept(member,{version,accepted:true,eligibilityAttested:'false',riskAcknowledged:true})).statusCode,400)
     assert.equal((await accept(member,{version,accepted:true,eligibilityAttested:true})).statusCode,400)
     assert.equal((await accept(member,{version,accepted:true,eligibilityAttested:true,riskAcknowledged:false})).statusCode,400)
+    assert.equal((await accept(member,{version:'2026-12-26-v5',accepted:true,eligibilityAttested:true,riskAcknowledged:true})).statusCode,400)
     assert.equal((await accept(member,{version:'2026-12-25-v4',accepted:true,eligibilityAttested:true,riskAcknowledged:true})).statusCode,400)
     assert.equal((await accept(member,{version:'2026-12-25-v3',accepted:true,eligibilityAttested:true,riskAcknowledged:true})).statusCode,400)
     assert.equal((await accept(member,{version:'2026-12-25-v2',accepted:true,eligibilityAttested:true,riskAcknowledged:true})).statusCode,400)
