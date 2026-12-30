@@ -135,3 +135,18 @@ test('members may shape policy and amend bylaws while the temporary board veto r
   for(const expected of [/membership may at any time shape policy and adopt, amend or repeal any portion of the bylaws/,/temporary veto of otherwise discretionary member policy decisions and operational recommendations/,/recorded affirmative vote by a majority of the authorized director seats/,/prompt written notice of the particular decision vetoed/,/Conflicted directors shall disclose and recuse/,/does not apply to adoption, amendment or repeal of bylaws/,/lawful director removal/,/protected whistleblowing/,/review the continued necessity of the special veto at least every 90 days/,/give up the special veto by recorded affirmative vote of a majority of the authorized director seats/,/veto ends upon that relinquishment or an earlier legally effective repeal/,/may not unilaterally restore the special veto/,/confers no current board authority/]) assert.match(bylaws,expected)
   assert.match(read('docs/governance-legal-review.md'),/not a blanket board veto/)
 })
+
+
+test("Secretary maintains confidential incident records without unilateral investigation control",()=>{
+  const bylaws=read("docs/proposed-founding-bylaws.md")
+  for(const expected of [/keeping the organization's incident records/,/safety incidents, security incidents, misconduct reports/,/any applicable legal preservation requirement/,/need-to-know basis/,/unimplicated alternate records custodian/,/Records custody does not grant unilateral investigation/,/promptly provide incident records and relevant evidence to the Secretary/,/Secretary or unimplicated alternate custodian shall keep the confidential complaint and incident records/]) assert.match(bylaws,expected)
+})
+
+
+test("event recording notice is voluntary, limited and never blanket consent",()=>{
+  for(const path of ["docs/proposed-founding-bylaws.md","docs/website-terms-and-privacy.md","src/TermsPrivacy.tsx"]){
+    for(const expected of [/conspicuous notice/,/voluntary continued presence and participation/,/incidental nonconfidential photography or video/,/meaningful chance to decline/,/no-recording area or equivalent participation option/,/all parties to a confidential communication/,/parent or legal guardian for minors/,/advertising, fundraising appeals, merchandising/,/blanket permission/]) assert.match(read(path),expected,path)
+  }
+  assert.match(read("docs/risk-forms/02-media-consent.md"),/Sample conspicuous event notice/)
+  assert.match(read("docs/governance-legal-review.md"),/California Penal Code §632/)
+})
