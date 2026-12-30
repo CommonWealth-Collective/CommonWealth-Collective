@@ -10,6 +10,8 @@ END $$;
 INSERT INTO public.app_users(id,cognito_sub,display_name) VALUES
   ('00000000-0000-0000-0000-000000000001','test-member','Member'),
   ('00000000-0000-0000-0000-000000000002','test-reviewer','Reviewer');
+INSERT INTO public.membership_residency(user_id,california_resident)
+  SELECT id,true FROM public.app_users WHERE cognito_sub='test-member';
 INSERT INTO public.member_roles(user_id,role)
   SELECT id,'member' FROM public.app_users WHERE cognito_sub='test-member';
 INSERT INTO public.organizations(name) VALUES ('Community garden');
@@ -100,6 +102,8 @@ BEGIN
     RAISE EXCEPTION 'foreign Cognito subject inserted';
   EXCEPTION WHEN insufficient_privilege THEN NULL;
   END;
+  -- An affirmative residency declaration does not grant the member role.
+  INSERT INTO public.membership_residency(user_id,california_resident) VALUES(uid,true);
   BEGIN
     INSERT INTO public.member_roles(user_id,role) VALUES(uid,'member');
     RAISE EXCEPTION 'self-granted membership';

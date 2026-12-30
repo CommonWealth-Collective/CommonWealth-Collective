@@ -10,7 +10,7 @@ declare module 'fastify' {
   }
 }
 
-export const agreementVersion = '2026-12-26-v5'
+export const agreementVersion = '2026-12-29-v6'
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Keep this list narrow: a new public endpoint requires an explicit read-only
 // contract, not a broad prefix or a permissive default.
@@ -40,11 +40,16 @@ export function registerCommunity(
     // acknowledgment for authenticated public application mutations instead.
     if (!privateSurface && !['GET','HEAD','OPTIONS'].includes(request.method) && route !== '/api/agreements') {
       const u=request.user!
-      const accepted=await withUserContext(u.cognitoSub,u.displayName,async(c,id)=>{
-        const r=await c.query('SELECT 1 FROM public.user_agreements WHERE user_id=$1 AND agreement_version=$2',[id,agreementVersion])
-        return Boolean(r.rows.length)
+      const agreement=await withUserContext(u.cognitoSub,u.displayName,async(c,id)=>{
+        const r=await c.query<{volunteer_eligibility_attested:boolean}>('SELECT volunteer_eligibility_attested FROM public.user_agreements WHERE user_id=$1 AND agreement_version=$2',[id,agreementVersion])
+        return r.rows[0]
       })
-      if(!accepted)return reply.code(428).send({error:'Accept the current Terms of Use, Privacy Policy and User Agreement before continuing.'})
+      if(!agreement)return reply.code(428).send({error:'Accept the current Terms of Use, Privacy Policy and User Agreement before continuing.'})
+      // An account and a membership application are not formal volunteer
+      // participation. Preserve the existing Southern California volunteer
+      // requirement without blocking California membership applicants.
+      if((route==='/api/activities'||route==='/api/activities/:activityId/attest')&&!agreement.volunteer_eligibility_attested)
+        return reply.code(409).send({error:'Formal volunteering requires a separate 18+ Southern California residency affirmation. Contact the Collective to update your participation declaration.'})
     }
   })
 
@@ -59,9 +64,9 @@ export function registerCommunity(
   })
   app.post('/api/agreements',async(request,reply)=>{
     const u=request.user!, b=request.body as {version?:unknown;accepted?:unknown;eligibilityAttested?:unknown;riskAcknowledged?:unknown}|undefined
-    if (b?.version!==agreementVersion || b?.accepted!==true || b?.eligibilityAttested!==true || b?.riskAcknowledged!==true) return reply.code(400).send({error:'Explicit acceptance, affirmation of age and residency eligibility, and acknowledgment of the volunteer safety and task-boundary rules are required.'})
+    if (b?.version!==agreementVersion || b?.accepted!==true || typeof b?.eligibilityAttested!=='boolean' || b?.riskAcknowledged!==true) return reply.code(400).send({error:'Explicit acceptance, a formal-volunteer eligibility declaration, and acknowledgment of the volunteer safety and task-boundary rules are required.'})
     return withUserContext(u.cognitoSub,u.displayName,async(c,id)=>{
-      await c.query('INSERT INTO public.user_agreements(user_id,agreement_version) VALUES($1,$2) ON CONFLICT DO NOTHING',[id,agreementVersion])
+      await c.query('INSERT INTO public.user_agreements(user_id,agreement_version,volunteer_eligibility_attested) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',[id,agreementVersion,b.eligibilityAttested])
       return {version:agreementVersion,accepted:true}
     })
   })

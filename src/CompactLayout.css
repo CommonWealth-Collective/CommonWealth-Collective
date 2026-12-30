@@ -241,3 +241,15 @@
 .financial-fundraising-link a{color:var(--yellow);display:inline-flex;align-items:center;gap:.4rem}
 #past-events,#meeting-conference{scroll-margin-top:1rem}
 @media(max-width:900px){.nav.grouped-nav.nav-open{display:flex;gap:.2rem;flex:1 1 100%;flex-direction:column;align-items:stretch}.nav-group-toggle{width:100%;justify-content:space-between}.nav-submenu{position:static;max-width:none;min-width:0;box-shadow:none;border-width:0 0 0 1px;margin-bottom:.3rem}.nav-submenu a{min-height:44px}.home-fundraising{align-items:flex-start;flex-direction:column}.home-fundraising a{margin-top:0}}
+
+
+/* Keep membership eligibility visible without expanding every public page.
+   The agreement choice is a compact select, not a checkbox grid cell. */
+.account-form .agreement-checkbox .volunteer-declaration{display:flex;flex-direction:column;gap:.2rem;margin-top:.4rem;min-width:0}
+.volunteer-declaration select{display:block;max-width:100%;width:100%;min-width:0;min-height:44px;padding:.35rem;border:1px solid #bdb7aa;background:#fffdf7;color:#171715;font:inherit}
+.membership-entry a,.membership-application a{color:inherit;text-decoration:underline}
+.membership-application{color:var(--ink);max-width:50rem;margin:1rem auto;padding:clamp(.8rem,3vw,1.5rem)}
+.membership-application .workspace-form fieldset{min-width:0;border:1px solid #d5d0c5;padding:.5rem}
+.membership-application .workspace-form label{display:flex;align-items:center}
+.membership-application .workspace-form input[type=radio]{width:auto;flex:none;min-width:1rem}
+.membership-application .account-submit{max-width:100%;white-space:normal}

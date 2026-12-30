@@ -30,7 +30,7 @@ test('proposed 20-hour target is informational, not an effective policy or membe
 
 test('material safety terms have matching display, agreement record version and documentation',()=>{
   for(const path of ['src/TermsPrivacy.tsx','docs/website-terms-and-privacy.md','apps/api/src/community.ts']) {
-    assert.match(read(path),/2026-12-26-v5/,path)
+    assert.match(read(path),/2026-12-29-v6/,path)
   }
   const terms=read('src/TermsPrivacy.tsx')
   for(const word of ['Patriarchy','racism','sexism','ableism','homophobia','transphobia','admin@commonwealthcollective.org','negligence','non-waivable duties']) assert.ok(terms.includes(word),word)
@@ -47,12 +47,12 @@ test('age and residency requirements align across the user agreement, draft byla
     assert.match(document,/public resources/)
     assert.match(document,/independent/)
   }
-  assert.match(read('src/Account.tsx'),/I affirm that I am at least 18 years of age and reside in the greater Los Angeles area or elsewhere in Southern California/)
+  assert.match(read('src/Account.tsx'),/Formal volunteer eligibility: 18\+ and ordinary residence in Southern California/)
   assert.match(bylaws,/including the initial members/)
   assert.match(bylaws,/must follow the fair procedures/)
   assert.match(read('src/App.tsx'),/All members, including founding members, must be at least 21/)
-  assert.equal(currentAgreementVersion,'2026-12-26-v5')
+  assert.equal(currentAgreementVersion,'2026-12-29-v6')
   assert.match(read('src/App.tsx'),/r.version!==currentAgreementVersion/)
-  assert.match(read('src/App.tsx'),/eligibilityAttested:true,riskAcknowledged:true/)
-  assert.match(read('apps/api/src/community.ts'),/b\?\.eligibilityAttested!==true/)
+  assert.match(read('src/App.tsx'),/eligibilityAttested:volunteer==='yes',riskAcknowledged:true/)
+  assert.match(read('apps/api/src/community.ts'),/typeof b\?\.eligibilityAttested!=='boolean'/)
 })

@@ -183,7 +183,7 @@ function ProfileWorkspace({ session }: { session: Session }) {
               {threshold > 0 && <progress value={Math.max(0, Math.min(qualifyingMinutes, threshold))} max={threshold} aria-label="Qualifying minutes"/>}
               <p><strong>{duration(qualifyingMinutes)}</strong> of {duration(threshold)}</p>
             </>}
-        <small>Only manager-entered qualifying ledger adjustments count here. Participant-reported activity is shown separately and is not automatically qualifying time.</small>
+        <small>Only manager-entered qualifying ledger adjustments count here. Participant-reported activity is shown separately and is not automatically qualifying time. California residency must be declared separately.</small><p><a href="/membership">Review membership eligibility and residency</a></p>
       </section>}
       {tab==='certificates'&&<VolunteerCertificates session={session}/>}
       {tab==='contributions'&&<Contributions session={session}/>}

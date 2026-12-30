@@ -68,3 +68,13 @@ test('discussion and reply review renders text safely and binds record IDs',()=>
   assert.match(discussionMarkup([]),/No published discussions/)
   assert.match(repliesMarkup([]),/No published replies/)
 })
+
+test('existing members and pending applications with non-affirmative residency are flagged privately',()=>{
+  const markup=directoryMarkup([
+    {id:uuid,display_name:'Legacy',qualifying_minutes:60,is_member:true,california_resident:null},
+    {id:uuid,display_name:'Outside',qualifying_minutes:60,is_member:true,california_resident:false}
+  ],[{id:uuid,display_name:'Pending',status:'submitted',california_resident:false}])
+  assert.match(markup,/Residency not declared — existing membership requires governance review/)
+  assert.match(markup,/Outside California \(self-reported\) — existing membership requires governance review/)
+  assert.match(markup,/Outside California \(self-reported\) — ineligible for new acceptance/)
+})

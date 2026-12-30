@@ -35,7 +35,7 @@ function SignIn({ onLogin, startSignup }: { onLogin: (login: Login) => void; sta
     setMessage('')
     try {
       if (step === 'signup') {
-        if (fields.get('agree')!=='yes') { setMessage('Accept all three documents before creating your account.'); return }
+        if (fields.get('agree')!=='yes'||!['yes','no'].includes(String(fields.get('volunteer_eligibility')))) { setMessage('Accept all three documents before creating your account.'); return }
         const confirmed = await register(pool, username, password, String(fields.get('name')).trim())
         if (confirmed) show('signin', 'Account created. Sign in to set up your authenticator.')
         else show('confirm', 'Check your email for a confirmation code.')
@@ -99,7 +99,8 @@ function SignIn({ onLogin, startSignup }: { onLogin: (login: Login) => void; sta
 export function AgreementCheckbox({disabled=false}:{disabled?:boolean}) {
   return <div className="agreement-checkbox">
     <p>Review the <a href="/terms-and-privacy#terms" target="_blank" rel="noopener noreferrer">Terms of Use</a>, <a href="/terms-and-privacy#privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>, and <a href="/terms-and-privacy#agreement" target="_blank" rel="noopener noreferrer">Site Login / User Agreement</a>, and <a href="/policies-and-forms" target="_blank" rel="noopener noreferrer">Safety policies and forms</a>.</p>
-    <label><input name="agree" value="yes" type="checkbox" required disabled={disabled}/> I have read and agree to these policies, including the use of my self-reported name, and acknowledge the volunteer safety and task boundaries. I understand that driving, partner placements and events require separate authorization, and that media consent is optional and separate. I understand that accepting this agreement does not authorize sharing my private information. I affirm that I am at least 18 years of age and reside in the greater Los Angeles area or elsewhere in Southern California.</label>
+    <label><input name="agree" value="yes" type="checkbox" required disabled={disabled}/> I have read and agree to these policies, including self-reported names and volunteer safety and task boundaries. Driving, partner placements and events require separate authorization; media consent is optional. Agreement does not authorize sharing my private information.</label>
+    <label className="volunteer-declaration">Formal volunteer eligibility: 18+ and ordinary residence in Southern California.<select name="volunteer_eligibility" required disabled={disabled} defaultValue=""><option value="" disabled>Choose one</option><option value="yes">I affirm both requirements.</option><option value="no">Not registering as a formal volunteer.</option></select></label>
   </div>
 }
 

@@ -27,6 +27,10 @@ Apply all numbered scripts in filename order to a new Aurora PostgreSQL database
 20. `017_skill_exchange.sql` extends existing forum posts with structured opportunities and closes replies on closed exchanges while preserving category RLS. See [skill exchange](../../docs/skill-exchange.md).
 21. `018_forum_profiles.sql` adds explicit opt-in sharing for forum author cards. See [forum profiles](../../docs/forum-profiles.md).
 
+22. `019_membership_residency.sql` adds private, explicit California membership self-report and gates new application review/approval and role grant. Existing memberships are not revoked. v6 agreement separates formal-volunteer eligibility from account access.
+
+Before deploying v6, back up and inventory the current migration chain, apply only migration 019 to a disposable then the intended database, and verify constraints and grants. Deploy both API surfaces before the web client; v6 then requires explicit reacceptance without falsely asserting formal-volunteer eligibility. Review existing members and pending applications with missing or negative declarations through governance; do not backfill or revoke speculative records. New membership role grants and approval are blocked until an affirmative declaration.
+
 ## Request identity
 
 The public events and announcements endpoints use the API login with no subject or role context. RLS limits these reads to published or completed public events and published announcements within their publication window.

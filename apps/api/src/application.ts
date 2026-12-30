@@ -119,10 +119,11 @@ app.get('/api/admin/dashboard', async (request, reply) => {
     let eligible: {display_name:string; qualifying_minutes:number}[] = []
     if (policy.rows[0]?.minimum_collective_minutes !== null && policy.rows[0]?.minimum_collective_minutes !== undefined) {
       const result = await client.query(`
-        SELECT u.display_name, sum(l.minutes)::integer AS qualifying_minutes
-        FROM public.membership_qualifying_ledger l JOIN public.app_users u ON u.id=l.user_id
-        GROUP BY l.user_id,u.display_name
-        HAVING sum(l.minutes) >= $1 ORDER BY qualifying_minutes DESC
+        SELECT u.display_name, COALESCE(sum(l.minutes),0)::integer AS qualifying_minutes
+        FROM public.app_users u JOIN public.membership_residency r ON r.user_id=u.id AND r.california_resident
+        LEFT JOIN public.membership_qualifying_ledger l ON l.user_id=u.id
+        GROUP BY u.id,u.display_name
+        HAVING COALESCE(sum(l.minutes),0) >= $1 ORDER BY qualifying_minutes DESC
       `, [policy.rows[0].minimum_collective_minutes])
       eligible = result.rows
     }
@@ -363,19 +364,38 @@ app.post('/api/admin/membership-ledger',async(request,reply)=>{
 app.get('/api/membership/policy',async(request,reply)=>{
  const u=request.user;if(!u)return reply.code(401).send({error:'unauthorized'})
  return withUserContext(u.cognitoSub,u.displayName,async(db,id)=>{
-  const [p,l,a]=await Promise.all([
+  const [p,l,a,r]=await Promise.all([
    db.query("SELECT id,version,minimum_collective_minutes,effective_from,policy_text FROM public.membership_policy_versions WHERE approved_at IS NOT NULL AND effective_from<=current_date ORDER BY effective_from DESC,version DESC LIMIT 1"),
    db.query('SELECT COALESCE(sum(minutes),0)::integer AS qualifying_minutes FROM public.membership_qualifying_ledger WHERE user_id=$1',[id]),
-   db.query("SELECT id,status,submitted_at,decided_at FROM public.membership_applications WHERE applicant_id=$1 ORDER BY created_at DESC LIMIT 1",[id])
+   db.query("SELECT id,status,submitted_at,decided_at FROM public.membership_applications WHERE applicant_id=$1 ORDER BY created_at DESC LIMIT 1",[id]),
+   db.query('SELECT california_resident,reported_at FROM public.membership_residency WHERE user_id=$1',[id])
   ])
-  return {policy:p.rows[0]??null,qualifyingMinutes:l.rows[0]?.qualifying_minutes??0,latestApplication:a.rows[0]??null}
+  return {policy:p.rows[0]??null,qualifyingMinutes:l.rows[0]?.qualifying_minutes??0,latestApplication:a.rows[0]??null,residency:r.rows[0]??null}
+ })
+})
+// Keep the latest self-report private, including a negative response. An
+// absent row is unknown, never affirmative. No state/address or IP is stored.
+app.put('/api/membership/residency',async(request,reply)=>{
+ const u=request.user;if(!u)return reply.code(401).send({error:'unauthorized'})
+ const b=request.body as {californiaResident?:unknown}|undefined
+ if(typeof b?.californiaResident!=='boolean')return reply.code(400).send({error:'Select whether you ordinarily reside in California.'})
+ return withUserContext(u.cognitoSub,u.displayName,async(db,id)=>{
+  const r=await db.query(`INSERT INTO public.membership_residency(user_id,california_resident)
+   VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET california_resident=EXCLUDED.california_resident
+   RETURNING california_resident,reported_at`,[id,b.californiaResident])
+  return {residency:r.rows[0]}
  })
 })
 app.post('/api/membership/applications',async(request,reply)=>{
  const u=request.user;if(!u)return reply.code(401).send({error:'unauthorized'})
- const b=request.body as {statement?:string}
- if((b.statement??'').trim().length<10||(b.statement??'').length>5000)return reply.code(400).send({error:'application statement must be 10-5000 characters'})
+ const b=request.body as {statement?:unknown}|undefined
+ if(typeof b?.statement!=='string'||b.statement.trim().length<10||b.statement.length>5000)return reply.code(400).send({error:'application statement must be 10-5000 characters'})
  return withUserContext(u.cognitoSub,u.displayName,async(db,id)=>{
+  const residence=await db.query<{california_resident:boolean}>(
+   'SELECT california_resident FROM public.membership_residency WHERE user_id=$1 FOR UPDATE',[id])
+  if(residence.rows[0]?.california_resident!==true)return reply.code(409).send({
+   error:'Membership requires an affirmative California residency declaration. If you live elsewhere, use our repository as a template for your own local collective: https://github.com/CommonWealth-Collective/CommonWealth-Collective.'
+  })
   const policy=await db.query<{id:string;minimum_collective_minutes:number|null}>(
    "SELECT id,minimum_collective_minutes FROM public.membership_policy_versions WHERE approved_at IS NOT NULL AND effective_from<=current_date ORDER BY effective_from DESC,version DESC LIMIT 1")
   if(!policy.rows[0]||policy.rows[0].minimum_collective_minutes===null)return reply.code(409).send({error:'membership contribution criteria have not been adopted'})
@@ -385,7 +405,7 @@ app.post('/api/membership/applications',async(request,reply)=>{
   if(existing.rows[0])return reply.code(409).send({error:'an active membership application already exists'})
   const result=await db.query(`INSERT INTO public.membership_applications(applicant_id,policy_version_id,statement,status,submitted_at)
    VALUES($1,$2,$3,'submitted',now()) RETURNING id,status,submitted_at,policy_version_id`,
-   [id,policy.rows[0].id,b.statement!.trim()])
+   [id,policy.rows[0].id,(b.statement as string).trim()])
   return reply.code(201).send({application:result.rows[0]})
  })
 })
@@ -410,9 +430,11 @@ app.get('/api/admin/members',async(request,reply)=>{
   if(!roles.some(r=>['director','manager','admin'].includes(r)))return reply.code(403).send({error:'forbidden'})
   const rows=await db.query(`SELECT u.id,u.display_name,u.email,u.created_at,p.biography,p.interests,p.skills_offered,
    p.profile_visibility,c.contact_email,c.contact_phone,c.contact_website,
-   COALESCE(l.minutes,0)::integer AS qualifying_minutes
+   COALESCE(l.minutes,0)::integer AS qualifying_minutes,r.california_resident,r.reported_at AS residency_reported_at,
+   EXISTS(SELECT 1 FROM public.member_roles m WHERE m.user_id=u.id AND m.role='member') AS is_member
    FROM public.app_users u LEFT JOIN public.volunteer_profiles p ON p.user_id=u.id
    LEFT JOIN public.volunteer_contact_private c ON c.user_id=u.id
+   LEFT JOIN public.membership_residency r ON r.user_id=u.id
    LEFT JOIN(SELECT user_id,sum(minutes) AS minutes FROM public.membership_qualifying_ledger GROUP BY user_id)l ON l.user_id=u.id
    ORDER BY u.display_name LIMIT 500`)
   for(let i=0;i<rows.rows.length;i+=8)
@@ -425,8 +447,9 @@ app.get('/api/admin/membership/applications',async(request,reply)=>{
  return withUserContext(u.cognitoSub,u.displayName,async(db,_id,roles)=>{
   if(!roles.some(r=>['director','manager','admin'].includes(r)))return reply.code(403).send({error:'forbidden'})
   const rows=await db.query(`SELECT a.id,a.applicant_id,u.display_name,a.policy_version_id,a.statement,a.status,
-   a.submitted_at,a.decided_at,a.decision_record FROM public.membership_applications a
-   JOIN public.app_users u ON u.id=a.applicant_id ORDER BY a.created_at DESC LIMIT 250`)
+   a.submitted_at,a.decided_at,a.decision_record,r.california_resident,r.reported_at AS residency_reported_at
+   FROM public.membership_applications a
+   JOIN public.app_users u ON u.id=a.applicant_id LEFT JOIN public.membership_residency r ON r.user_id=a.applicant_id ORDER BY a.created_at DESC LIMIT 250`)
   return {applications:rows.rows}
  })
 })
