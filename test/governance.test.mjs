@@ -129,3 +129,9 @@ test('protective restrictions and member decisions preserve due process, indepen
   }
   assert.match(read('docs/governance-legal-review.md'),/No API suspension automation or actual discipline follows from the draft/)
 })
+
+test('members may shape policy and amend bylaws while the temporary board veto remains limited and relinquishable',()=>{
+  const bylaws=read('docs/proposed-founding-bylaws.md')
+  for(const expected of [/membership may at any time shape policy and adopt, amend or repeal any portion of the bylaws/,/temporary veto of otherwise discretionary member policy decisions and operational recommendations/,/recorded affirmative vote by a majority of the authorized director seats/,/prompt written notice of the particular decision vetoed/,/Conflicted directors shall disclose and recuse/,/does not apply to adoption, amendment or repeal of bylaws/,/lawful director removal/,/protected whistleblowing/,/review the continued necessity of the special veto at least every 90 days/,/give up the special veto by recorded affirmative vote of a majority of the authorized director seats/,/veto ends upon that relinquishment or an earlier legally effective repeal/,/may not unilaterally restore the special veto/,/confers no current board authority/]) assert.match(bylaws,expected)
+  assert.match(read('docs/governance-legal-review.md'),/not a blanket board veto/)
+})
