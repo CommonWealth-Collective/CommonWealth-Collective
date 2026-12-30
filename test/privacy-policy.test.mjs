@@ -14,10 +14,10 @@ test('privacy promise is specific, excludes independent marketing, discloses nec
     assert.match(policy,/valid legal process/i)
     assert.match(policy,/request metadata/i)
     assert.match(policy,/on our behalf/i)
-    assert.match(policy,/2026-12-30-v7/)
+    assert.match(policy,/2026-12-30-v8/)
   }
-  assert.equal(currentAgreementVersion,'2026-12-30-v7')
-  assert.match(read('apps/api/src/community.ts'),/agreementVersion = '2026-12-30-v7'/)
+  assert.equal(currentAgreementVersion,'2026-12-30-v8')
+  assert.match(read('apps/api/src/community.ts'),/agreementVersion = '2026-12-30-v8'/)
 })
 test('public display assets are local; public server denies unrelated third party embeds',()=>{
   const html=read('index.html'),css=read('src/styles.css'),server=read('infra/nginx/container.conf')

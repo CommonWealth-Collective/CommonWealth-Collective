@@ -30,7 +30,7 @@ test('proposed 20-hour target is informational, not an effective policy or membe
 
 test('material safety terms have matching display, agreement record version and documentation',()=>{
   for(const path of ['src/TermsPrivacy.tsx','docs/website-terms-and-privacy.md','apps/api/src/community.ts']) {
-    assert.match(read(path),/2026-12-30-v7/,path)
+    assert.match(read(path),/2026-12-30-v8/,path)
   }
   const terms=read('src/TermsPrivacy.tsx')
   for(const word of ['Patriarchy','racism','sexism','ableism','homophobia','transphobia','admin@commonwealthcollective.org','negligence','non-waivable duties']) assert.ok(terms.includes(word),word)
@@ -51,7 +51,7 @@ test('age and residency requirements align across the user agreement, draft byla
   assert.match(bylaws,/including the initial members/)
   assert.match(bylaws,/must follow the fair procedures/)
   assert.match(read('src/App.tsx'),/All members, including founding members, must be at least 21/)
-  assert.equal(currentAgreementVersion,'2026-12-30-v7')
+  assert.equal(currentAgreementVersion,'2026-12-30-v8')
   assert.match(read('src/App.tsx'),/r.version!==currentAgreementVersion/)
   assert.match(read('src/App.tsx'),/eligibilityAttested:volunteer==='yes',riskAcknowledged:true/)
   assert.match(read('apps/api/src/community.ts'),/typeof b\?\.eligibilityAttested!=='boolean'/)
@@ -118,4 +118,35 @@ test('director tenure and conditional founding continuity preserve statutory lim
   assert.match(bylaws,/sections 5221, 5223 or 5227/)
   assert.match(bylaws,/if counsel cannot establish/i)
   assert.match(bylaws,/exception shall not take effect/)
+})
+
+test('protective restrictions and member decisions preserve due process, independent review and statutory rights',()=>{
+  const bylaws=read('docs/proposed-founding-bylaws.md')
+  for(const expected of [/duly noticed, quorate member meeting/,/Director removal is a separate governance action/,/Manager may unilaterally restrict discretionary access/,/credible accusation of misconduct presenting a material risk/,/not a finding of guilt/,/within seven days of restriction and at least every 30 days thereafter/,/absence of a meeting or quorum does not establish misconduct/,/at least 15 days' prior notice/,/at least five days before/,/encouraged but not required to attend/,/section 6334/,/must not be used in retaliation/,/This draft authorizes no current access revocation/]) assert.match(bylaws,expected)
+  for(const path of ['docs/website-terms-and-privacy.md','src/TermsPrivacy.tsx']){
+    const policy=read(path)
+    for(const expected of [/immediate, narrowly scoped protective restriction/,/not a finding of misconduct/,/review within seven days and at least every 30 days thereafter/,/Inaction is not a disciplinary decision/,/encouraged, not required, to attend/,/lawful meeting, voting, hearing and inspection rights/,/No access measure may be retaliatory/,/proposed bylaws are not adopted/]) assert.match(policy,expected,path)
+  }
+  assert.match(read('docs/governance-legal-review.md'),/No API suspension automation or actual discipline follows from the draft/)
+})
+
+test('members may shape policy and amend bylaws while the temporary board veto remains limited and relinquishable',()=>{
+  const bylaws=read('docs/proposed-founding-bylaws.md')
+  for(const expected of [/membership may at any time shape policy and adopt, amend or repeal any portion of the bylaws/,/temporary veto of otherwise discretionary member policy decisions and operational recommendations/,/recorded affirmative vote by a majority of the authorized director seats/,/prompt written notice of the particular decision vetoed/,/Conflicted directors shall disclose and recuse/,/does not apply to adoption, amendment or repeal of bylaws/,/lawful director removal/,/protected whistleblowing/,/review the continued necessity of the special veto at least every 90 days/,/give up the special veto by recorded affirmative vote of a majority of the authorized director seats/,/veto ends upon that relinquishment or an earlier legally effective repeal/,/may not unilaterally restore the special veto/,/confers no current board authority/]) assert.match(bylaws,expected)
+  assert.match(read('docs/governance-legal-review.md'),/not a blanket board veto/)
+})
+
+
+test("Secretary maintains confidential incident records without unilateral investigation control",()=>{
+  const bylaws=read("docs/proposed-founding-bylaws.md")
+  for(const expected of [/keeping the organization's incident records/,/safety incidents, security incidents, misconduct reports/,/any applicable legal preservation requirement/,/need-to-know basis/,/unimplicated alternate records custodian/,/Records custody does not grant unilateral investigation/,/promptly provide incident records and relevant evidence to the Secretary/,/Secretary or unimplicated alternate custodian shall keep the confidential complaint and incident records/]) assert.match(bylaws,expected)
+})
+
+
+test("event recording notice is voluntary, limited and never blanket consent",()=>{
+  for(const path of ["docs/proposed-founding-bylaws.md","docs/website-terms-and-privacy.md","src/TermsPrivacy.tsx"]){
+    for(const expected of [/conspicuous notice/,/voluntary continued presence and participation/,/incidental nonconfidential photography or video/,/meaningful chance to decline/,/no-recording area or equivalent participation option/,/all parties to a confidential communication/,/parent or legal guardian for minors/,/advertising, fundraising appeals, merchandising/,/blanket permission/]) assert.match(read(path),expected,path)
+  }
+  assert.match(read("docs/risk-forms/02-media-consent.md"),/Sample conspicuous event notice/)
+  assert.match(read("docs/governance-legal-review.md"),/California Penal Code §632/)
 })
