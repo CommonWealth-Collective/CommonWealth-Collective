@@ -19,10 +19,9 @@ For service-provider responsibilities, see [AWS shared responsibility model](htt
 
 ## Locally mirrored design assets
 
-Existing Barlow Condensed, DM Mono and DM Sans WOFF fonts are copied exactly from the repository's letterhead assets. Original SIL OFL 1.1 licenses accompany them in `src/assets/fonts/`. The three existing decorative images use the [Unsplash license](https://unsplash.com/license), with the original public CDN source URLs retained below for provenance (they are not automatically embedded):
+Existing Barlow Condensed, DM Mono and DM Sans WOFF fonts are copied exactly from the repository's letterhead assets. Original SIL OFL 1.1 licenses accompany them in `src/assets/fonts/`. The two retained decorative images use the [Unsplash license](https://unsplash.com/license), with the original public CDN source URLs retained below for provenance (they are not automatically embedded):
 
-- Hero: https://images.unsplash.com/photo-1527529482837-4698179dc6ce
-- Stories: https://images.unsplash.com/photo-1511632765486-a01980e01a18
+- Stories (also used in the homepage hero): https://images.unsplash.com/photo-1511632765486-a01980e01a18
 - Volunteer: https://images.unsplash.com/photo-1559027615-cd4628902d4a
 
 No photographs are intended to identify someone as an actual Collective member. Verify rights for any replacement image prior to publication.
