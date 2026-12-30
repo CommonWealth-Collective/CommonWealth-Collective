@@ -45,3 +45,12 @@ test('each canonical blank form has an individual public About/footer link',()=>
   assert.match(read('src/App.tsx'),/RiskFormLinks placement="footer"/)
   assert.match(read('src/RiskFormLinks.tsx'),/pagePaths.riskPolicies\+'#'\+id/)
 })
+
+
+test('risk forms and policy reflect Secretary incident custody, independent reporting and event notice safeguards',()=>{
+ const incident=read('docs/risk-forms/07-incident-report.md')
+ for(const pattern of [/Secretary is records custodian/,/unimplicated alternate/,/independent investigation/i,/initial review within seven days/,/at least every 30 days/,/statutory inspection rights/]) assert.match(incident,pattern)
+ assert.doesNotMatch(incident,/Manager-only follow-up/)
+ for(const path of ['docs/risk-forms/01-volunteer-participation.md','docs/risk-forms/04-task-boundaries.md','docs/risk-forms/05-partner-host-mou.md','docs/risk-forms/06-event-participant.md','docs/risk-forms/README.md','docs/insurance-risk-management-policy.md']) assert.match(read(path),/retaliation|independent handler/,path)
+ assert.match(read('docs/risk-forms/06-event-participant.md'),/accessible no-recording option/)
+})

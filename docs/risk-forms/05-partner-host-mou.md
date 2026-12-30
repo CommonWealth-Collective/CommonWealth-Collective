@@ -31,7 +31,7 @@ Neither party's participation creates an employment, agency, partnership or join
 
 The parties agree to the adopted task boundaries as an attachment, including approved ground-level/light assistance, administrative/event support and properly assessed lifting within limits. No unauthorized heights, licensed trades, machinery, hazardous materials, unpermitted food preparation, medical/personal care, financial custody or unauthorized driving. The parties will specify any additional limitations before placement.
 
-The host and deploying party may stop unsafe work immediately. In an emergency, obtain medical, police or fire assistance as appropriate. The host will notify the deploying party promptly and submit the agreed private incident report within 24 hours or sooner if required. Protect personal and third-party information; notify insurers/authorities where required.
+The host and deploying party may stop unsafe work immediately. In an emergency, obtain medical, police or fire assistance as appropriate. The host will notify the deploying party promptly and submit the agreed private incident report within 24 hours or sooner if required. Protect personal and third-party information; notify insurers/authorities where required. Both parties prohibit discrimination, harassment and retaliation, preserve accessible accommodation and independent reporting, and route the Collective’s confidential incident record to its Secretary or unimplicated alternate via the approved secure channel. Protective limits on activities are not legal membership suspension or director removal. No clause prevents lawful external reporting.
 
 ## 3. Insurance evidence and allocation
 

@@ -38,7 +38,7 @@ Scope of approved work and equipment: __________________________________________
 - [ ] Task and access route are safe; mobility, weather, lighting, cargo, tools, load, barriers, egress and appropriate protective equipment considered.
 - [ ] If entering a private residence, at least two approved volunteers are present; otherwise remain outside or in public/common entry areas. Obtain appropriate consent, protect privacy and maintain a way to leave safely.
 - [ ] A host placement has an executed, approved host agreement and a contact responsible for on-site supervision; no assignment to a prohibited activity.
-- [ ] Volunteers know how to decline or stop work, contact the coordinator, and request emergency help.
+- [ ] Volunteers know how to decline or stop work, request accommodation and emergency help, and report discrimination, harassment, hazards or retaliation privately to an unimplicated director or independent handler. Incident records go securely to the Secretary or unimplicated alternate; a conflicted supervisor need not receive the report.
 
 Special conditions or limitations: ______________________________________________
 

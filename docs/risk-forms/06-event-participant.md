@@ -43,9 +43,13 @@ Permit and license reference(s), applicable health/food authority: _____________
 
 Venue, accessibility, crowd/egress and safety approval: ____________________
 
+Event recording notice, stated purposes/channels, designated areas/times, accessible no-recording option, contact and specific permissions where required (or no recording): ____________________
+
+Event recording must follow the adopted media policy: conspicuous notice and genuine optional participation only for legally sufficient incidental nonconfidential documentation; obtain separate affirmative permissions for individualized, confidential, sensitive, minor or promotional uses where required. No blanket recording consent arises from this agreement.
+
 ## 5. Incident and termination
 
-Stop unsafe work immediately; seek emergency services as needed; notify the event coordinator promptly and submit a private factual incident report within the required timeline. Both parties may suspend or terminate an activity if a required permit, approval, safety condition or coverage is missing; material changes require renewed approval. Other terms and financial obligations, if any, must be recorded separately and authorized before execution.
+Stop unsafe work immediately; seek emergency services as needed; notify the event coordinator promptly and submit a private factual incident report within the required timeline. Both parties may suspend or terminate an activity if a required permit, approval, safety condition or coverage is missing; material changes require renewed approval. Both parties prohibit discrimination, harassment and retaliation, provide safe and accessible reporting, and route confidential incident records to the Secretary or unimplicated alternate through the approved secure channel. Activity suspension does not itself affect statutory membership or director rights. Other terms and financial obligations, if any, must be recorded separately and authorized before execution.
 
 ## Signatures (blank draft)
 
